@@ -104,7 +104,7 @@ pcileech_datastore/
     ├── pcileech_top.sv       # Top-level SystemVerilog module
     ├── device_config.sv      # Device configuration module
     ├── config_space_init.hex # Configuration space initialization
-    └── *.tcl                 # Vivado project/build scripts
+    └── <board>/build_all.tcl # Stage 3 entry script (per-board directory)
 ```
 
 ## Benefits
@@ -146,7 +146,7 @@ If you're developing PCILeechFWGenerator itself:
 
 ```bash
 # Clone with submodules for local development
-git clone --recurse-submodules https://github.com/voltcyclone/PCILeechFWGenerator.git
+git clone --recurse-submodules https://github.com/VoltCyclone/PCILeechFWGenerator.git
 cd PCILeechFWGenerator
 
 # Install in development mode
@@ -234,7 +234,7 @@ podman build -t pcileechfwgenerator:latest -f Containerfile .
 
 ### How Container Mode Works
 
-The build system (`src/cli/container.py`) uses the deprecated `run_build()` function only for legacy compatibility. The preferred flow is through `pcileech.py` which:
+The unified CLI (`pcileech build`) runs these steps:
 
 1. Runs `run_host_collect()` - Stage 1 on host
 2. Runs `run_container_templating()` or `run_local_build()` - Stage 2
@@ -248,7 +248,6 @@ When running Stage 2 in a container:
 - Environment: `PCILEECH_HOST_CONTEXT_ONLY=1` (skips VFIO)
 - Environment: `DEVICE_CONTEXT_PATH=/datastore/device_context.json`
 - Environment: `MSIX_DATA_PATH=/datastore/msix_data.json`
-- User namespace: `--userns=keep-id` (Podman) or `--user $(id -u):$(id -g)` (Docker)
 
 The container does NOT mount VFIO devices.
 
@@ -256,8 +255,7 @@ The container does NOT mount VFIO devices.
 
 To prevent permission issues with mounted volumes, the container runs with the same user ID as the host:
 
-- **Podman**: Uses `--userns=keep-id` to preserve the user's UID/GID inside the container
-- **Docker**: Uses `--user $(id -u):$(id -g)` to run as the current user
+- Podman preserves the user's UID and GID inside the container
 
 This ensures that files created inside the container have the correct ownership on the host, preventing "Permission denied" errors when writing to mounted volumes.
 

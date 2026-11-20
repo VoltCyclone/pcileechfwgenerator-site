@@ -15,7 +15,7 @@ A donor is a physical PCIe card whose configuration space the generator will rea
 - DSN (Device Serial Number) if present
 - Class-specific capability tables (e.g. an MSI-X table layout)
 
-The donor only needs to be **readable** — it does not need to be functional, online, or even plugged into the network/audio output it claims to drive. A dead NIC with intact silicon is fine.
+The donor only needs to be **readable**: it does not need to be functional, online, or even plugged into the network/audio output it claims to drive. A dead NIC with intact silicon is fine.
 
 ## The five rules
 
@@ -38,13 +38,13 @@ The code recognizes these device types via class code (`src/device_clone/hex_con
 | NVMe | `010802` | Discrete NVMe-on-AIC adapters. Usually fine but pricier. |
 | VGA | `030000` | **Avoid.** Class is supported but graphics cards are too entangled with the running system. |
 
-If your card's class code is none of the above the generator uses the `generic` device template — still works, just without category-specific variance tweaks.
+If your card's class code is none of the above the generator uses the `generic` device template: still works, just without category-specific variance tweaks.
 
 ## Tier ranking of common donor cards
 
 These tiers reflect community experience. "S" cards are recommended starting points; "C" cards work but require extra care; "F" cards are known problems.
 
-### Tier S — buy these without thinking
+### Tier S: buy these without thinking
 
 | Card | Chipset | Why it's good | Approx. price |
 |---|---|---|---|
@@ -53,23 +53,23 @@ These tiers reflect community experience. "S" cards are recommended starting poi
 | StarTech / generic ASM1142 USB 3.1 card | ASMedia ASM1142 | USB controller class, well-formed BARs and MSI-X. Distinct from onboard USB. | $10–15 |
 | Marvell 88SE9215 / 9230 SATA AIC | Marvell SATA | Discrete SATA controller, simple cap chain. Good if you want a non-NIC donor. | $10–20 |
 
-### Tier A — proven donors
+### Tier A: proven donors
 
-- **Intel 82574L** — Older Gigabit chip, also widely available; sometimes lacks DSN.
-- **Intel 82579LM** — Often integrated; only viable as an add-in card variant.
-- **Broadcom NetXtreme BCM5719 / BCM5720** — Solid donor. Bigger PCB, slightly pricier.
-- **Creative Sound Blaster Audigy / X-Fi** — Audio donor with proper MSI/MSI-X.
-- **ASUS Xonar D1 / DX** — PCIe audio donor; clean caps.
-- **VIA VL805 USB 3.0 PCIe card** — Cheap USB 3.0 controller, simple structure.
+- **Intel 82574L**: Older Gigabit chip, also widely available; sometimes lacks DSN.
+- **Intel 82579LM**: Often integrated; only viable as an add-in card variant.
+- **Broadcom NetXtreme BCM5719 / BCM5720**: Solid donor. Bigger PCB, slightly pricier.
+- **Creative Sound Blaster Audigy / X-Fi**: Audio donor with proper MSI/MSI-X.
+- **ASUS Xonar D1 / DX**: PCIe audio donor; clean caps.
+- **VIA VL805 USB 3.0 PCIe card**: Cheap USB 3.0 controller, simple structure.
 
-### Tier B — works with extra care
+### Tier B: works with extra care
 
-- **Mellanox ConnectX-3 / ConnectX-4** — Excellent technically but multi-function and BAR-heavy; not the easiest first donor.
-- **Intel 8260 / AX200 M.2 WiFi cards** — Technically PCIe but extracting them safely is awkward; firmware blobs can confuse the cap walk.
-- **PCIe capture cards (Blackmagic DeckLink, AVerMedia Live Gamer)** — Complex BAR layouts; some have writable EEPROMs that vary by board. Capable donor once you know what to expect.
-- **PCIe parallel/serial port cards (MosChip, etc.)** — Class-code obscurity; generator falls back to `generic`.
+- **Mellanox ConnectX-3 / ConnectX-4**: Excellent technically but multi-function and BAR-heavy; not the easiest first donor.
+- **Intel 8260 / AX200 M.2 WiFi cards**: Technically PCIe but extracting them safely is awkward; firmware blobs can confuse the cap walk.
+- **PCIe capture cards (Blackmagic DeckLink, AVerMedia Live Gamer)**: Complex BAR layouts; some have writable EEPROMs that vary by board. Capable donor once you know what to expect.
+- **PCIe parallel/serial port cards (MosChip, etc.)**: Class-code obscurity; generator falls back to `generic`.
 
-### Tier F — do not use
+### Tier F: do not use
 
 - **Any onboard NIC, audio, USB, or storage controller.** VFIO binding can lock the bus and force a reboot. The troubleshooting docs flag this explicitly.
 - **Discrete GPUs.** Class supported in theory; in practice the driver attachment graph is fragile and you'll lose your display.
@@ -91,10 +91,10 @@ lspci -nnvvv -s 0000:03:00.0 | head -40
 
 Look for:
 
-- **Vendor / Device IDs are not all-`ffff`** — `ffff:ffff` means the card is dead or not enumerated. Reseat and recheck.
-- **Vendor / Device IDs are not zero** — A zero ID is a sign the card returned uninitialized config space. PCILeech rejects this with `"... is zero (0x0000), which indicates a generic or uninitialized value. Use a real device for cloning."`
-- **Capabilities list is present** — `Capabilities: <access denied>` from non-root `lspci` is fine. The PCILeech check command will tell you if cap walking fails.
-- **One IOMMU group, contains only this device** — `find /sys/kernel/iommu_groups -type l | grep <bdf>`. If the group contains other devices, those will go offline with it.
+- **Vendor / Device IDs are not all-`ffff`**: `ffff:ffff` means the card is dead or not enumerated. Reseat and recheck.
+- **Vendor / Device IDs are not zero**: A zero ID is a sign the card returned uninitialized config space. PCILeech rejects this with `"... is zero (0x0000), which indicates a generic or uninitialized value. Use a real device for cloning."`
+- **Capabilities list is present**: `Capabilities: <access denied>` from non-root `lspci` is fine. The PCILeech check command will tell you if cap walking fails.
+- **One IOMMU group, contains only this device**: `find /sys/kernel/iommu_groups -type l | grep <bdf>`. If the group contains other devices, those will go offline with it.
 
 Then the canonical pre-flight:
 
@@ -106,7 +106,7 @@ If the check command is green for VFIO binding and class detection, the donor is
 
 ## Symptoms of a bad donor
 
-When something is going to fail because of donor choice — not because of build configuration — the error is almost always one of these.
+When something is going to fail because of donor choice, not because of build configuration, the error is almost always one of these.
 
 | Symptom | Likely donor problem |
 |---|---|
@@ -119,10 +119,10 @@ When something is going to fail because of donor choice — not because of build
 
 ## Sourcing advice
 
-- **eBay** — search "RTL8111 PCIe NIC" or "I210-T1". $5–8 shipped. Bulk lots of 5–10 are common.
-- **AliExpress** — same searches, cheaper, slower. Quality is hit or miss; buy two so you have a spare.
-- **Old work computers / e-waste piles** — gigabit add-in NICs from circa 2008–2014 are perfect donors. Anyone refreshing office hardware throws these away.
-- **Tindie** — purpose-built donor cards exist; usually overkill for first-time builds.
+- **eBay**: search "RTL8111 PCIe NIC" or "I210-T1". $5–8 shipped. Bulk lots of 5–10 are common.
+- **AliExpress**: same searches, cheaper, slower. Quality is hit or miss; buy two so you have a spare.
+- **Old work computers / e-waste piles**: gigabit add-in NICs from circa 2008–2014 are perfect donors. Anyone refreshing office hardware throws these away.
+- **Tindie**: purpose-built donor cards exist; usually overkill for first-time builds.
 
 For a first build the cheapest reliable path is: **two generic RTL8111 PCIe x1 NICs from the same listing, ~$12 total**. Use one as donor, keep one as a known-good spare for the next time.
 

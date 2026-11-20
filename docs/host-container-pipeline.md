@@ -17,7 +17,9 @@ This project uses a host-first build pipeline to ensure no VFIO access occurs in
 - Outputs SystemVerilog, TCL, and other artifacts into `output/`
 
 3) Host Vivado
-- Runs Vivado batch using generated artifacts
+- Runs Vivado batch through the generated `build_all.tcl`, the only Stage 3 entry
+- Refuses Stage 2 inputs that changed after Stage 2 finished
+- Writes the bitstream only after routed timing, clock coverage, DRC and CDC checks pass (see [Build Gates](build-gates.md))
 
 ## Commands
 
@@ -54,5 +56,5 @@ sudo python3 pcileech.py build --bdf 0000:03:00.0 --board <BOARD>
 
 ## Notes
 
-- Container image tag: `pcileech-fwgen` (built from `Containerfile` if not present)
+- Container mode uses Podman. Image tag: `pcileech-fwgen` (built from `Containerfile` if not present)
 - No VFIO actions run inside the container; failures occur early if the datastore is missing or incomplete.

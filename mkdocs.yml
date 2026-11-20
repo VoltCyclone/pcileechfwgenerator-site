@@ -1,8 +1,8 @@
 site_name: PCILeech Firmware Generator
 site_description: Generate authentic PCIe DMA firmware from real donor hardware
 site_url: https://pcileechfwgenerator.pages.dev
-repo_url: https://github.com/voltcyclone/PCILeechFWGenerator
-repo_name: voltcyclone/PCILeechFWGenerator
+repo_url: https://github.com/VoltCyclone/PCILeechFWGenerator
+repo_name: VoltCyclone/PCILeechFWGenerator
 edit_uri: edit/main/site/docs/
 
 theme:
@@ -68,9 +68,15 @@ nav:
   - Home: index.md
   - Getting Started:
     - Installation: installation.md
+    - Python 3.12 and PEP 668: installation-python312.md
     - Quick Start: quick-start.md
     - Build Walkthrough: build-walkthrough.md
     - Vivado Setup: vivado-setup.md
+  - Build:
+    - Host-Container Pipeline: host-container-pipeline.md
+    - Container Builds: container-builds.md
+    - Build Gates: build-gates.md
+    - MSI-X and Requester Support: msix-and-requester.md
   - Documentation:
     - Architecture:
       - Template Architecture: template-architecture.md
@@ -86,17 +92,19 @@ nav:
       - Supported Devices: supported-devices.md
       - No Fallback Policy: no-fallback-policy.md
       - Troubleshooting: troubleshooting.md
+      - Permission Troubleshooting: troubleshooting-permissions.md
+      - Board Repository Discovery: repository-discovery-flow.md
   - Development:
     - Development Guide: development.md
 
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/voltcyclone/PCILeechFWGenerator
+      link: https://github.com/VoltCyclone/PCILeechFWGenerator
     - icon: fontawesome/brands/discord
       link: https://discord.com/users/429866199833247744
 
 extra_javascript:
   - javascripts/datadog-rum.js
 
-copyright: Copyright &copy; 2025 Ramsey McGrath
+copyright: Copyright &copy; 2026 Ramsey McGrath

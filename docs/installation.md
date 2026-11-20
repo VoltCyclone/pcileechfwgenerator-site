@@ -32,6 +32,8 @@ pip install pcileechfwgenerator[tui]
 pcileech version
 ```
 
+The pip package bundles the board files, so `pip install` finds boards without a git checkout. Only a source checkout needs `git clone --recurse-submodules` (see [From Source](#from-source-development)).
+
 !!! warning "Don't skip the virtual environment"
     Running `pip install pcileechfwgenerator` directly **will fail** on modern systems with an `externally-managed-environment` error. Always use a venv.
 
@@ -132,35 +134,39 @@ See the [Quick Start Guide](quick-start.md) for detailed usage instructions.
 
 ## Optional: Vivado for FPGA Synthesis
 
-Vivado is only needed if you want to synthesize the generated firmware into a bitstream. The generator can produce all SystemVerilog and TCL files without Vivado.
+Vivado is only needed for Stage 3, which turns the generated files into a bitstream. The generator produces all SystemVerilog, COE and TCL files without Vivado when you pass `--templates-only`.
 
-### Install Vivado WebPACK (Free)
+### Install Vivado ML Standard (Free)
 
-1. Download from [Xilinx Downloads](https://www.xilinx.com/support/download.html)
-2. Choose "Vivado ML Edition" → WebPACK (free, no license required)
-3. Run installer: `sudo ./xsetup`
+1. Download the installer from [Xilinx Downloads](https://www.xilinx.com/support/download.html)
+2. Choose Vivado ML Standard Edition (free, no license file required for 7-series parts up to the 100T)
+3. Run the installer and select 7 Series devices
+
+Vivado 2022.2 or newer is required. See [Vivado Setup](vivado-setup.md) for editions, versions and errors.
 
 ### Configure Vivado Environment
 
 Add to `~/.bashrc`:
 
 ```bash
-source /opt/Xilinx/Vivado/2023.1/settings64.sh  # Adjust version
+source /tools/Xilinx/2025.1/Vivado/settings64.sh  # Adjust path and version
 ```
 
 ### Use Vivado with PCILeech
 
 ```bash
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
-    --vivado-path /opt/Xilinx/Vivado/2023.1 \
+    --vivado-path /tools/Xilinx/2025.1/Vivado \
     --vivado-jobs 4
 ```
+
+Stage 3 runs only through the generated `build_all.tcl`, and a bitstream is written only after the build gates pass. See [Build Gates](build-gates.md).
 
 ---
 
 ## Optional: Container Mode (Podman)
 
-Container mode provides isolated, reproducible builds for Stage 2 (templating). The container does NOT access VFIO - all hardware access happens on the host in Stage 1.
+Container mode provides isolated, reproducible builds for Stage 2 (templating). The container does NOT access VFIO - all hardware access happens on the host in Stage 1. Container mode uses Podman.
 
 ```bash
 # Install Podman
@@ -213,9 +219,9 @@ sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
 
 If Vivado complains about locked IP cores during synthesis:
 
-1. Make sure you have Vivado WebPACK or a valid license
-2. The TCL scripts attempt to unlock IPs automatically
-3. You may need to regenerate IP cores: `reset_target all [get_ips]` in Vivado
+1. Make sure you have Vivado ML Standard (free) or a valid license
+2. The build attempts to resolve locked IP cores automatically
+3. If it still fails, see the [Troubleshooting Guide](troubleshooting.md) and [Vivado Setup](vivado-setup.md)
 
 For detailed troubleshooting, see the [Troubleshooting Guide](troubleshooting.md).
 
@@ -225,8 +231,10 @@ For detailed troubleshooting, see the [Troubleshooting Guide](troubleshooting.md
 
 ### From Source (Development)
 
+A source checkout needs the board submodule. Cloning without `--recurse-submodules` is the most common cause of "boards not found"; fix it with `git submodule update --init --recursive`.
+
 ```bash
-git clone --recurse-submodules https://github.com/voltcyclone/PCILeechFWGenerator.git
+git clone --recurse-submodules https://github.com/VoltCyclone/PCILeechFWGenerator.git
 cd PCILeechFWGenerator
 python3 -m venv .venv
 source .venv/bin/activate

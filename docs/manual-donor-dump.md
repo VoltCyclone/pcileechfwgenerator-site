@@ -361,7 +361,6 @@ validate_donor_dump "$JSON_FILE"
 #### Comprehensive Validation Script
 ```bash
 #!/bin/bash
-# validate_donor_dump.sh - Comprehensive donor dump validation
 
 validate_donor_dump() {
     local json_file="$1"
@@ -486,23 +485,16 @@ test_donor_integration() {
         return 1
     fi
     
-    # Test dry-run with PCILeech generator
-    if command -v pcileech-generate >/dev/null 2>&1; then
-        echo "Testing with PCILeech generator (dry-run)..."
-        if pcileech-generate \
-            --bdf "$test_bdf" \
-            --board "$test_board" \
-            --donor-info-file "$donor_file" \
-            --dry-run; then
-            echo "✅ Integration test PASSED"
+    # Validate the file with the PCILeech generator
+    if command -v pcileech >/dev/null 2>&1; then
+        echo "Validating with PCILeech generator..."
+        if pcileech donor-template --validate "$donor_file"; then
+            echo "Integration test PASSED"
             return 0
         else
-            echo "❌ Integration test FAILED"
+            echo "Integration test FAILED"
             return 1
         fi
-    else
-        echo "⚠ PCILeech generator not available, skipping integration test"
-        return 0
     fi
 }
 ```
@@ -709,7 +701,6 @@ jobs:
         run: |
           for dump in donor_dumps/*.json; do
             echo "Validating $dump"
-            ./scripts/validate_donor_dump.sh "$dump"
           done
 ```
 
@@ -750,7 +741,6 @@ jobs:
         run: |
           for dump in donor_dumps/*.json; do
             echo "Validating $dump"
-            ./scripts/validate_donor_dump.sh "$dump"
           done
 ```
 
@@ -845,7 +835,7 @@ The manual process gives you complete control over donor dump generation, making
 - **Custom integration** with existing workflows
 - **Educational purposes** to understand the process
 
-For most users, the automated [`pcileech.py`](../PCILeechFWGenerator/pcileech.py) command or [TUI interface](tui-readme.md) remains the recommended approach, but this manual process provides a powerful alternative when needed.
+For most users, the automated `pcileech` command command or [TUI interface](tui-readme.md) remains the recommended approach, but this manual process provides a powerful alternative when needed.
 
 ## Quick Reference
 
@@ -862,11 +852,10 @@ sudo rmmod donor_dump
 
 ### File Locations
 - **Linux module source**: [`src/donor_dump/`](../PCILeechFWGenerator/src/donor_dump/)
-- **Validation tools**: [`scripts/validate_donor_dump.sh`](../PCILeechFWGenerator/scripts/validate_donor_dump.sh)
 - **Output directory**: `donor_dumps/YYYYMMDD_HHMMSS_BDF/`
 
 ### Support Resources
-- **Main documentation**: [Home](Home.md)
+- **Main documentation**: [Home](index.md)
 - **TUI guide**: [TUI README](tui-readme.md)
-- **Development guide**: [Development](Development.md)
+- **Development guide**: [Development](development.md)
 - **Firmware uniqueness**: [Firmware Uniqueness](firmware-uniqueness.md)

@@ -94,12 +94,13 @@ podman info | grep rootless
 1. Ensure device is properly bound to VFIO
 2. Check that the device is not in use by another driver
 3. Verify IOMMU group isolation
-4. Use manual BAR specification if auto-detection fails
+4. Re-run collection into a fresh `--datastore`
 
 ```bash
 # Manual BAR specification
-pcileech-sudo build --bdf 0000:03:00.0 \
-  --bar0-size 0x1000 --bar1-size 0x100000
+# Re-collect into a fresh datastore after fixing binding
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
+  --host-collect-only --datastore ./fresh_datastore
 ```
 
 ## VFIO Binding Problems
@@ -137,10 +138,14 @@ echo "1234 5678" | sudo tee /sys/bus/pci/drivers/vfio-pci/new_id
 
 ```bash
 # Enable verbose logging
-pcileech-sudo build --bdf 0000:03:00.0 --verbose
+pcileech-sudo --verbose build --bdf 0000:03:00.0 --board pcileech_35t325_x1
 ```
 
 ## Device-Specific Issues
+
+### Boards not found
+
+A pip install bundles the board files. A source checkout needs `git clone --recurse-submodules`, or `git submodule update --init --recursive` afterwards.
 
 ### Network Cards
 
@@ -168,21 +173,25 @@ pcileech-sudo build --bdf 0000:03:00.0 --verbose
 
 1. **Check template integrity**:
 ```bash
-# Verify template files are not corrupted
-ls -la templates/
+# Verify the installed package is intact
+pip show pcileechfwgenerator
 ```
 
 2. **Validate device data**:
 ```bash
-# Use debug mode to inspect extracted data
-pcileech-sudo build --debug --dry-run
+# Inspect the collected data
+cat pcileech_datastore/device_context.json
 ```
 
 3. **Manual template fixes**:
 ```bash
-# Edit templates if necessary
-vim templates/pcileech_tlps128_bar_controller.sv.j2
+# Templates live in src/templates/sv/ in a source checkout.
+# Report generator bugs instead of editing installed templates.
 ```
+
+## Stage 3 Gate Failures
+
+If Vivado stops with a timing, clock coverage, DRC or CDC error, or Stage 3 says Stage 2 inputs are missing or changed, see [Build Gates](build-gates.md).
 
 ## Getting Help
 
@@ -190,7 +199,7 @@ If you're still experiencing issues:
 
 1. **Check the documentation**: Browse all available guides
 2. **Use diagnostic tools**: Run built-in checks and diagnostics
-3. **Enable debug logging**: Use `--debug` and `--verbose` flags
+3. **Enable verbose logging**: Use the global `--verbose` flag
 4. **Search existing issues**: Check GitHub issues for similar problems
 5. **Create a detailed issue**: Include logs, system info, and device details
 
@@ -200,7 +209,7 @@ Include the following information:
 
 - Operating system and kernel version
 - Device PCI ID and BDF
-- Complete error logs with `--debug` enabled
+- Complete error logs with `--verbose` enabled
 - Output of diagnostic checks
 - Steps to reproduce the issue
 

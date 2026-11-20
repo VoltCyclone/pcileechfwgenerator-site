@@ -90,10 +90,10 @@ Before using a device as a donor, verify compatibility:
 lspci -vvv -s [device_id]
 
 # Verify IOMMU group isolation
-./vfio_check.py [device_id]
+pcileech-sudo check --device [device_id]
 
 # Test VFIO binding
-sudo ./force_vfio_binds.sh [device_id]
+pcileech-sudo check --device [device_id] --fix
 ```
 
 ### Configuration Analysis
@@ -112,9 +112,25 @@ The generator analyzes several key aspects of donor devices:
 
 The generator supports firmware generation for these PCILeech-compatible boards:
 
-- **pcileech_75t484_x1** - Xilinx Spartan-7 XC7S75T, x1 PCIe
-- **pcileech_35t325_x4** - Xilinx Spartan-6 XC6SLX25, x4 PCIe
-- **pcileech_100t484_x1** - Xilinx Spartan-7 XC7S100T, x1 PCIe
+| Board name | Board | FPGA part | Max lanes |
+|---|---|---|---|
+| `pcileech_35t325_x1` | CaptainDMA 35T x1 (325) | `xc7a35tcsg324-2` | 1 |
+| `pcileech_35t325_x4` | CaptainDMA 35T x4 | `xc7a35tcsg324-2` | 4 |
+| `pcileech_35t484_x1` | CaptainDMA 35T x1 | `xc7a35tfgg484-2` | 1 |
+| `pcileech_75t484_x1` | CaptainDMA 75T | `xc7a75tfgg484-2` | 1 |
+| `pcileech_100t484_x1` | CaptainDMA 100T | `xc7a100tfgg484-1` | 1 |
+| `pcileech_100t484_m2` | CaptainDMA M2 100T (same project as the CaptainDMA 100T) | `xc7a100tfgg484-1` | 1 |
+| `pcileech_100t484_x4` | Artix-7 100T x4 (ZDMA-style) | `xc7a100tfgg484-1` | 4 |
+| `pcileech_enigma_x1` | CaptainDMA Enigma x1 | `xc7a75tfgg484-2` | 1 |
+| `pcileech_squirrel` | CaptainDMA Squirrel | `xc7a35tfgg484-2` | 1 |
+| `pcileech_pciescreamer_xc7a35` | PCIeScreamer XC7A35 | `xc7a35tcsg324-2` | 1 |
+| `pcileech_gbox` | GBOX (Thunderbolt 3) | `xc7a35tfgg484-2` | 4 |
+| `pcileech_netv2_35t` | NeTV2 35T | `xc7a35tfgg484-2` | 4 |
+| `pcileech_netv2_100t` | NeTV2 100T | `xc7a100tfgg484-1` | 4 |
+| `pcileech_screamer_m2` | ScreamerM2 (M.2) | `xc7a35tcsg324-2` | 4 |
+| `pcileech_ac701` | AC701/FT601 dev board | `xc7a200tfbg676-2` | 4 |
+
+Requester tracking is available on the CaptainDMA 100T only. See [MSI-X and Requester Support](msix-and-requester.md) for board coverage of the MSI-X, reset and CDC work.
 
 ### Board-specific Considerations
 

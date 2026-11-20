@@ -1,6 +1,6 @@
 # End-to-End Build Walkthrough
 
-This is a complete annotated build, run twice — once on `pcileech_35t325_x1` (free Vivado Standard, smaller FPGA) and once on `pcileech_75t484_x1` (still free, more headroom). Each stage shows the exact command, the real output to expect on success, and the most likely thing that breaks if it doesn't go as shown.
+This is a complete annotated build, run twice: once on `pcileech_35t325_x1` (free Vivado Standard, smaller FPGA) and once on `pcileech_75t484_x1` (still free, more headroom). Each stage shows the exact command, the real output to expect on success, and the most likely thing that breaks if it doesn't go as shown.
 
 The two boards differ only in three places, called out inline as **35t** vs **75t**. Everything else applies to both.
 
@@ -12,7 +12,7 @@ You should already have:
 - A donor PCIe card (see [Donor Card Guide](donor-cards-guide.md)). For this walkthrough we'll use a generic Realtek RTL8111 NIC at BDF `0000:03:00.0`.
 - The physical PCILeech board flashed/programmable. We'll worry about flashing in the last step.
 - Vivado 2024.2 or 2025.1 Standard edition installed (see [Vivado Setup](vivado-setup.md)).
-- Podman or Docker (for Stage 2 container mode — optional but recommended).
+- Podman (for Stage 2 container mode, optional).
 
 ## 0. Install PCILeechFWGenerator
 
@@ -35,7 +35,7 @@ pcileech version
 You should see a version string like:
 
 ```
-pcileechfwgenerator 0.x.y
+a version string such as 0.20.0
 ```
 
 If `pip install` fails with `error: externally-managed-environment`, you skipped the venv step. Go back and create the venv.
@@ -71,9 +71,9 @@ If anything is missing, `--interactive --fix` walks you through it: unbinding th
 
 Common stoppers at this stage:
 
-- **`IOMMU group contains <N> devices`** — your donor shares an IOMMU group with something else. You can't bind one without the other going offline. Pick a different PCIe slot or a different donor.
-- **`Driver bound: rtl8169`** (or similar) — `--fix` will offer to unbind it and bind `vfio-pci`. Say yes.
-- **`Vendor/Device: 0xffff:0xffff`** — donor is not properly enumerated. Reseat the card.
+- **`IOMMU group contains <N> devices`**: your donor shares an IOMMU group with something else. You can't bind one without the other going offline. Pick a different PCIe slot or a different donor.
+- **`Driver bound: rtl8169`** (or similar): `--fix` will offer to unbind it and bind `vfio-pci`. Say yes.
+- **`Vendor/Device: 0xffff:0xffff`**: donor is not properly enumerated. Reseat the card.
 
 ## 2. Stage 1: Collect device data
 
@@ -113,7 +113,7 @@ The output you actually care about is in `pcileech_datastore/`:
 
 ```
 pcileech_datastore/
-├── device_context.json     # Stage 1 result — committable, hardware-independent now
+├── device_context.json     # Stage 1 result: committable, hardware-independent now
 └── msix_data.json          # MSI-X table copy
 ```
 
@@ -121,10 +121,10 @@ Once you have these two files you can disconnect the donor, give the host back t
 
 ### What if Stage 1 fails?
 
-- `"Root privileges required for hardware operations."` — you forgot `pcileech-sudo` (or `sudo`).
-- `"VFIO modules not loaded. Run: sudo modprobe vfio vfio-pci"` — run that.
-- `"Invalid BDF format: <bdf>. Expected format: XXXX:XX:XX.X (e.g., 0000:03:00.0)"` — your BDF is missing the domain prefix or has wrong punctuation.
-- Host hard freezes — you almost certainly picked an onboard device. Reboot, pick a different donor, never look back.
+- `"Root privileges required for hardware operations."`: you forgot `pcileech-sudo` (or `sudo`).
+- `"VFIO modules not loaded. Run: sudo modprobe vfio vfio-pci"`: run that.
+- `"Invalid BDF format: <bdf>. Expected format: XXXX:XX:XX.X (e.g., 0000:03:00.0)"`: your BDF is missing the domain prefix or has wrong punctuation.
+- Host hard freezes: you almost certainly picked an onboard device. Reboot, pick a different donor, never look back.
 
 ## 3. Stage 2: Generate firmware templates
 
@@ -152,8 +152,7 @@ The first time you run this the build will pull / build the `pcileech-fwgen` ima
 [PCILeech] Generated pcileech_top.sv
 [PCILeech] Generated device_config.sv
 [PCILeech] Generated config_space_init.hex
-[PCILeech] Generated vivado_generate_project.tcl
-[PCILeech] Generated vivado_build.tcl
+[PCILeech] Generated build_all.tcl
 [PCILeech] Stage 2 complete → pcileech_datastore/output/
 ```
 
@@ -167,9 +166,9 @@ Output is identical except for the container-build lines. Slightly faster, less 
 
 ### What if Stage 2 fails?
 
-- `"Device configuration is missing from template context"` — Stage 1's JSON is malformed or empty. Re-run Stage 1.
-- `"Container mode requested but no podman/docker available"` — install Podman (`sudo apt install podman` on Ubuntu) or pass `--container-mode local`.
-- `"Permission denied: '/datastore/output/constraints'"` — SELinux or rootless-Podman UID mismatch. The runner usually fixes this automatically; if it doesn't, run with `--container-mode local` once to get past it, or see [Troubleshooting Permissions](troubleshooting-permissions.md).
+- `"Device configuration is missing from template context"`: Stage 1's JSON is malformed or empty. Re-run Stage 1.
+- `"Podman not found in PATH"`: install Podman (`sudo apt install podman` on Ubuntu) or pass `--container-mode local`.
+- `"Permission denied: '/datastore/output/constraints'"`: SELinux or rootless-Podman UID mismatch. The runner usually fixes this automatically; if it doesn't, run with `--container-mode local` once to get past it, or see [Troubleshooting Permissions](troubleshooting-permissions.md).
 
 ## 4. Stage 3: Vivado synthesis
 
@@ -199,11 +198,11 @@ Look for:
 ```
 [PCILeech] Starting Vivado build for board: pcileech_35t325_x1
 [PCILeech] Vivado: /tools/Xilinx/2025.1/Vivado/bin/vivado
-[PCILeech] Launching: vivado -mode batch -source .../vivado_build.tcl -log .../vivado_build.log
+[PCILeech] Launching: vivado -mode batch -source .../build_all.tcl -log .../vivado_build.log
    ... long stretch of synthesis log ...
 [PCILeech] Synthesis progress: 100%
 [PCILeech] Implementation progress: 100%
-[PCILeech] Bitstream written: pcileech_datastore/output/pcileech_35t325_x1.bit
+[PCILeech] Bitstream written under pcileech_datastore/output/pcileech_35t325_x1/output/
 [PCILeech] Vivado implementation finished successfully ✓
 [PCILeech] Build finished in 612.4 s ✓
 [PCILeech] Generated artifacts in pcileech_datastore/output/
@@ -211,21 +210,21 @@ Look for:
 
 ### What if Stage 3 fails?
 
-Read `pcileech_datastore/output/error_report.txt` first — it's the parsed summary. Common failures and what they mean live in [Vivado Setup → Common errors](vivado-setup.md#common-errors-and-what-they-mean).
+Read `pcileech_datastore/output/error_report.txt` first: it's the parsed summary. Common failures and what they mean live in [Vivado Setup → Common errors](vivado-setup.md#common-errors-and-what-they-mean).
 
 Quick triage:
 
 - **`Vivado not found in PATH`** → source `settings64.sh` or pass `--vivado-path /tools/Xilinx/2025.1/Vivado`.
 - **`Synthesis failed` with a `[Place 30-640]` upstream** → FPGA full. **35t-only failure**; move to 75t.
-- **`Synthesis failed` with `[Timing 38-282]`** → drop `--advanced-sv` if you set it, or move to 75t.
+- **A routed timing, clock coverage, DRC or CDC error** → the build gates stopped the build before writing a bitstream. See [Build Gates](build-gates.md).
 - **`license` in the error** → you somehow got a paid-edition project. Re-install Standard with 7-Series enabled.
 
 ## 5. Flash the bitstream to the board
 
-The `.bit` file is in `pcileech_datastore/output/`. Use the bundled flash command for direct USB-JTAG programming:
+The `.bit` file is in `pcileech_datastore/output/<board>/output/`. Use the bundled flash command for direct USB-JTAG programming:
 
 ```bash
-pcileech-sudo flash pcileech_datastore/output/pcileech_35t325_x1.bit \
+pcileech-sudo flash pcileech_datastore/output/pcileech_35t325_x1/output/<top>.bit \
     --board pcileech_35t325_x1
 ```
 
@@ -252,13 +251,13 @@ lspci -nnD | grep -i "<vendor>:<device>"
 sudo lspci -nnvvv -s <new-bdf>
 ```
 
-The cloned board should now claim the donor's vendor/device IDs and surface the same capability chain you saw in Stage 1's output. If `lspci` shows generic IDs (`ffff:ffff` or `Xilinx:...`), the bitstream didn't load — re-flash and power-cycle.
+The cloned board should now claim the donor's vendor/device IDs and surface the same capability chain you saw in Stage 1's output. If `lspci` shows generic IDs (`ffff:ffff` or `Xilinx:...`), the bitstream didn't load: re-flash and power-cycle.
 
 ## Common pitfalls across the whole flow
 
 - **Mixing `--bdf` and `--board` from different runs.** The board option locks the FPGA family; you can't take a 35t Stage-1 JSON and synthesize it for a 75t board. Re-run Stage 1 if you change boards.
-- **Re-running Stage 1 against a different donor without deleting `pcileech_datastore/`.** Old `device_context.json` will overwrite cleanly; old `msix_data.json` might not. When in doubt, `rm -rf pcileech_datastore/` and start fresh.
-- **Running Stage 3 inside the container by mistake.** Stage 2 runs in the container; Stage 3 (Vivado) always runs on the host. The runner enforces this — if you see `"Container detected. Vivado must be run on host."`, that's the runner reminding you.
+- **Re-running Stage 1 against a different donor without deleting `pcileech_datastore/`.** Collection never overwrites an existing capture, so collect into a fresh `--datastore` for each donor.
+- **Running Stage 3 inside the container by mistake.** Stage 2 runs in the container; Stage 3 (Vivado) always runs on the host. The runner enforces this: if you see `"Container detected. Vivado must be run on host."`, that's the runner reminding you.
 - **Slow USB-JTAG adapter clashes.** Vivado's own hardware manager will lock the FT2232. Close any open Vivado GUI before running `pcileech flash`.
 
 That's the whole pipeline. Once you've done it once for a 35t or 75t board, the only real per-build cost is Stage 3's Vivado time.

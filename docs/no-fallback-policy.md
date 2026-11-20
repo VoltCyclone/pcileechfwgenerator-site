@@ -66,12 +66,10 @@ Old configuration classes now:
 ### Core Build System
 
 - `src/build.py`: Enhanced device config extraction with validation
-- `src/templating/advanced_sv_generator.py`: Removed generic defaults from DeviceConfig
 
 ### Template Files
 
 - `src/templates/sv/pcileech_cfgspace.coe.j2`: Added error blocks for missing IDs
-- `src/templates/tcl/pcileech_generate_project.j2`: Removed fallback values from TCL generation
 
 ## Error Messages
 

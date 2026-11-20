@@ -94,8 +94,6 @@ sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
 # Method 3: Development from repository
 sudo python3 pcileech.py tui
 
-# Method 4: Direct module execution (development)
-sudo python3 -m src.tui.main
 ```
 
 > **Note**: TUI operations require root privileges for VFIO device access. The `pcileech-sudo` alias preserves the Python environment when running with sudo, preventing module import errors.
@@ -433,7 +431,7 @@ src/tui/
 ### Extending the TUI
 
 1. **Add New Widgets**: Create custom widgets in `src/tui/widgets/`
-2. **Add New Screens**: Create screen components in `src/tui/screens/`
+2. **Add New Dialogs**: Create dialogs in `src/tui/dialogs/` (subclass `BaseDialog`)
 3. **Extend Models**: Add new data models in `src/tui/models/`
 4. **Add Services**: Create new services in `src/tui/core/`
 

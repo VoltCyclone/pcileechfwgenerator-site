@@ -239,13 +239,11 @@ end
 Test the generated module with:
 ```bash
 # Generate firmware with learned models
-python3 -m pcileechfwgenerator.build \
-    --input donor_device.json \
-    --enable-mmio-learning \
-    --out output/
+# MMIO learning is on by default; --no-mmio-learning disables it
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --templates-only
 
 # Verify generated BAR implementation
-grep -A 10 "module pcileech_bar_impl_device" output/src/pcileech_bar_impl_device.sv
+grep -rA 10 "module pcileech_bar_impl_device" pcileech_datastore/output/
 ```
 
 ## Troubleshooting
@@ -255,18 +253,14 @@ grep -A 10 "module pcileech_bar_impl_device" output/src/pcileech_bar_impl_device
 **Symptom**: `pcileech_bar_impl_device.sv` not in output
 
 **Causes**:
-1. MMIO learning disabled (`--enable-mmio-learning` not set)
+1. MMIO learning disabled (`--no-mmio-learning` was passed)
 2. No BAR models captured (insufficient permissions or device incompatibility)
 3. Container flow not used (models not prefilled)
 
 **Solution**:
 ```bash
-# Enable MMIO learning explicitly
-python3 -m pcileechfwgenerator.build \
-    --input donor.json \
-    --enable-mmio-learning \
-    --force-recapture \
-    --out output/
+# Redo the MMIO capture
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --force-recapture
 ```
 
 ### Synthesis Errors
@@ -285,7 +279,7 @@ python3 -m pcileechfwgenerator.build \
 
 ## See Also
 
-- [BAR Model Loader](../src/device_clone/bar_model_loader.py) - Model data structures
-- [MMIO Tracer](../src/device_clone/mmio_tracer.py) - Capture mechanism
-- [BAR Model Synthesizer](../src/device_clone/bar_model_synthesizer.py) - Learning algorithm
-- [SystemVerilog Templates](../src/templates/sv/) - Template directory
+- [BAR Model Loader](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/src/device_clone/bar_model_loader.py) - Model data structures
+- [MMIO Tracer](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/src/device_clone/mmio_tracer.py) - Capture mechanism
+- [BAR Model Synthesizer](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/src/device_clone/bar_model_synthesizer.py) - Learning algorithm
+- [SystemVerilog Templates](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/src/templates/sv/) - Template directory

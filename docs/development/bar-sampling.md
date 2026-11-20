@@ -145,7 +145,7 @@ PermissionError: BAR read requires root privileges (for mmap)
 
 **Solution:** Run with sudo or grant `CAP_SYS_RAWIO`:
 ```bash
-sudo python3 -m pcileechfwgenerator.build ...
+pcileech-sudo build --bdf 0000:03:00.0 --board <BOARD>
 ```
 
 ### Device Not Found
@@ -173,9 +173,7 @@ Warning: BAR0 is I/O space (not MMIO); use port I/O instead
 
 For best results, combine both methods:
 ```bash
-python3 -m pcileechfwgenerator.build \
-    --device-bdf 0000:03:00.0 \
-    --enable-mmio-learning  # Combines sampling + tracing
+pcileech-sudo build --bdf 0000:03:00.0 --board <BOARD>  # MMIO tracing is on by default
 ```
 
 ### 2. Verify Sampled Data
@@ -203,8 +201,4 @@ with open("device_context.json", "w") as f:
 - **Differential Analysis**: Compare sampled vs. traced data
 - **Smart Padding**: Use sampled patterns for high-entropy padding
 
-## See Also
 
-- [MMIO Tracing Documentation](./mmio-tracing.md)
-- [BAR Content Generation](./bar-content-generation.md)
-- [Context Builder Architecture](./context-builder.md)

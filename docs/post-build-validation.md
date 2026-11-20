@@ -217,9 +217,4 @@ class CustomValidator(PostBuildValidator):
             ))
 ```
 
-## See Also
 
-- [PCI Configuration Space](./config-space-structure.md)
-- [Capability Processing](./capability-processing.md)
-- [BAR Configuration](./bar-configuration.md)
-- [Driver Binding Troubleshooting](./driver-troubleshooting.md)

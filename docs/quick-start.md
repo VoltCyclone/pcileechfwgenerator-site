@@ -82,7 +82,7 @@ This stage:
 The second stage generates firmware artifacts from the collected data:
 
 ```bash
-# Container mode (default if Podman/Docker available)
+# Container mode (requires Podman)
 # Automatically builds the container image if not present
 pcileech-sudo build --bdf 0000:01:00.0 --board pcileech_35t325_x1 --container-mode container
 
@@ -114,8 +114,8 @@ pcileech_datastore/
     ├── pcileech_top.sv       # Top-level SystemVerilog module
     ├── device_config.sv      # Device configuration module
     ├── config_space_init.hex # Configuration space initialization
-    ├── *.tcl                 # Vivado project/build scripts
-    └── ...
+    ├── build_all.tcl         # Stage 3 entry script
+    └── ...   (per-board directory with sources, IP and constraints)
 ```
 
 ### Key Files Explained
@@ -149,14 +149,12 @@ If you have Xilinx Vivado installed, the full pipeline includes synthesis:
 ```bash
 # Full build with Vivado synthesis
 pcileech-sudo build --bdf 0000:01:00.0 --board pcileech_35t325_x1 \
-    --vivado-path /opt/Xilinx/Vivado/2023.1 \
+    --vivado-path /tools/Xilinx/2025.1/Vivado \
     --vivado-jobs 4 \
     --vivado-timeout 3600
-
-# Or navigate to output and run manually
-cd pcileech_datastore/output/
-vivado -mode batch -source vivado_project.tcl
 ```
+
+Stage 3 runs only through the generated `build_all.tcl`. The bitstream is written only after routed timing, clock coverage, DRC and CDC checks pass. See [Build Gates](build-gates.md). Board `vivado_*.tcl` scripts are not used.
 
 ## Step 7: Flash to FPGA (Optional)
 
@@ -164,7 +162,7 @@ If you have a compatible FPGA board and usbloader installed:
 
 ```bash
 # Flash the generated bitstream (after Vivado synthesis completes)
-pcileech-sudo flash pcileech_datastore/output/*.bit --board pcileech_35t325_x1
+pcileech-sudo flash pcileech_datastore/output/pcileech_35t325_x1/output/<top>.bit --board pcileech_35t325_x1
 ```
 
 !!! note "Bitstream Generation"
@@ -213,9 +211,12 @@ pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x4
 # Just collect device data for later use
 pcileech-sudo build --bdf 0000:01:00.0 --board pcileech_35t325_x1 --host-collect-only
 
-# Later, build from collected data
+# Later, build from collected data. If the donor is still at that address it must match the
+# capture; if it is absent the build is an unverified offline build and asks you to accept the risk.
 pcileech-sudo build --bdf 0000:01:00.0 --board pcileech_35t325_x1 --datastore pcileech_datastore
 ```
+
+The CLI also has `capture collect`, `capture validate` and `capture import`, and `build --from-capture DIR --templates-only`. See the [offline capture guide](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/docs/development/OFFLINE_CAPTURE.md).
 
 ### Local Build (No Container)
 
@@ -277,14 +278,14 @@ source /opt/Xilinx/Vivado/*/settings64.sh
 
 # Or specify path manually
 pcileech-sudo build --bdf 0000:01:00.0 --board pcileech_35t325_x1 \
-    --vivado-path /opt/Xilinx/Vivado/2023.1
+    --vivado-path /tools/Xilinx/2025.1/Vivado
 ```
 
 ### "Container build failed"
 
 ```bash
 # Check container runtime
-which podman || which docker
+which podman
 
 # Build container manually
 podman build -t pcileech-fwgen -f Containerfile .

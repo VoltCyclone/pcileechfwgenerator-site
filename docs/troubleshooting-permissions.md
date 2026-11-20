@@ -26,7 +26,7 @@ ERROR │ [PCIL] PCILeech firmware generation failed: Failed to copy XDC constra
 - The container runs as a different user than the host (UID/GID mismatch)
 - Volume mounts don't preserve correct ownership
 
-**Note**: As of the latest version, the build system automatically uses `--userns=keep-id` (Podman) or `--user` (Docker) to prevent this issue by running the container as the same user as the host.
+**Note**: As of the latest version, the build system runs the Podman container as the same user as the host to prevent this issue by running the container as the same user as the host.
 
 **Solutions** (if you still encounter this issue):
 
