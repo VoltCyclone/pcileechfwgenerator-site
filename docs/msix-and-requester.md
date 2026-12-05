@@ -73,4 +73,4 @@ One remaining case needs a host-side change: if the USB PHY stops inside a word,
 
 - [Build Gates](build-gates.md) for the checks that run before a bitstream is written.
 - [Supported Devices](supported-devices.md) for the board list.
-- The design records in the main repository, starting with [MSIX_STATUS.md](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/docs/development/MSIX_STATUS.md).
+- [Config Space Shadow](config-space-shadow.md) for config-space and extended capability cloning.
