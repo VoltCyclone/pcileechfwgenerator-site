@@ -44,6 +44,20 @@ Typical causes are listed in [Vivado Setup](vivado-setup.md#common-errors-and-wh
 
 Timing margin depends on placement. If you change the RTL for the 100T, rerun the build with several implementation directives and check the margin on each internal clock.
 
+## After the build
+
+After the firmware files are generated, and before Vivado runs, the generator
+runs a driver-compatibility check over the generated config space. It confirms
+the PCI identity fields are present and valid, that the capability chain carries
+an interrupt capability (MSI or MSI-X), Power Management and PCI Express, that
+the BARs and class code are usable, and that the capability list is in ascending
+offset order.
+
+This check is advisory. It prints a report under the `[VALID]` prefix and writes
+`validation_report.json` to your output folder. Warnings and errors are recorded
+there but do not stop the build, so read the report if a generated clone does not
+bind on the target. There is no flag to disable it.
+
 ## Vivado version
 
 The generator does not pin a Vivado version for ordinary builds. The README states Vivado 2022.2 or newer. The one exception is a build that uses the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).

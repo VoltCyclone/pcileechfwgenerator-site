@@ -29,6 +29,22 @@ const MIME_TYPES: Record<string, string> = {
 	'.txt': 'text/plain',
 };
 
+// Pages that were removed or merged into another page. Old links from search
+// engines, Discord and earlier READMEs land on the page that now covers them.
+const REDIRECTS: Record<string, string> = {
+	'/installation-python312': '/installation/',
+	'/repository-discovery-flow': '/supported-devices/',
+	'/post-build-validation': '/build-gates/',
+	'/no-fallback-policy': '/build-gates/',
+	'/device-cloning': '/host-container-pipeline/',
+	'/template-architecture': '/config-space-shadow/',
+	'/dynamic-device-capabilities': '/config-space-shadow/',
+	'/development/bar-sampling': '/device-specific-bar-implementation/',
+	'/troubleshooting-permissions': '/troubleshooting/',
+	'/manual-donor-dump': '/donor-cards-guide/',
+	'/pcileech-configuration': '/build-walkthrough/',
+};
+
 function getMimeType(path: string): string {
 	const ext = path.substring(path.lastIndexOf('.'));
 	return MIME_TYPES[ext] || 'application/octet-stream';
@@ -57,7 +73,12 @@ export default {
 	): Promise<Response> {
 		const url = new URL(request.url);
 		let pathname = decodeURIComponent(url.pathname);
-		
+
+		const redirectTarget = REDIRECTS[pathname.replace(/(\/index\.html|\/)+$/, '')];
+		if (redirectTarget) {
+			return Response.redirect(`${url.origin}${redirectTarget}`, 301);
+		}
+
 		// Handle root redirect
 		if (pathname === '/') {
 			pathname = '/index.html';

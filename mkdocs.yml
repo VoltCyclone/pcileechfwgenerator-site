@@ -1,9 +1,9 @@
 site_name: PCILeech Firmware Generator
 site_description: Generate authentic PCIe DMA firmware from real donor hardware
-site_url: https://pcileechfwgenerator.pages.dev
+site_url: https://pcileechfwgenerator.voltcyclone.info/
 repo_url: https://github.com/VoltCyclone/PCILeechFWGenerator
 repo_name: VoltCyclone/PCILeechFWGenerator
-edit_uri: edit/main/site/docs/
+edit_uri: https://github.com/VoltCyclone/PCILeechFWGenerator-site/edit/main/docs/
 
 theme:
   name: material
@@ -68,41 +68,31 @@ nav:
   - Home: index.md
   - Getting Started:
     - Installation: installation.md
-    - Python 3.12 and PEP 668: installation-python312.md
     - Quick Start: quick-start.md
     - Build Walkthrough: build-walkthrough.md
     - Vivado Setup: vivado-setup.md
-  - Build:
-    - Host-Container Pipeline: host-container-pipeline.md
+    - Choosing a Donor: donor-cards-guide.md
+  - Using the Tool:
+    - How a Build Works: host-container-pipeline.md
+    - TUI: tui-readme.md
     - Container Builds: container-builds.md
+    - Offline Captures: offline-captures.md
+    - Troubleshooting: troubleshooting.md
+  - Reference:
+    - Supported Boards and Devices: supported-devices.md
     - Build Gates: build-gates.md
+    - Config Space: config-space-shadow.md
+    - BAR Register Emulation: device-specific-bar-implementation.md
     - MSI-X and Requester Support: msix-and-requester.md
-  - Documentation:
-    - Architecture:
-      - Template Architecture: template-architecture.md
-      - Configuration Space Shadow: config-space-shadow.md
-      - Dynamic Device Capabilities: dynamic-device-capabilities.md
-    - Usage:
-      - Device Cloning: device-cloning.md
-      - Donor Card Guide: donor-cards-guide.md
-      - Manual Donor Dump: manual-donor-dump.md
-      - Firmware Uniqueness: firmware-uniqueness.md
-      - TUI Interface: tui-readme.md
-    - Reference:
-      - Supported Devices: supported-devices.md
-      - No Fallback Policy: no-fallback-policy.md
-      - Troubleshooting: troubleshooting.md
-      - Permission Troubleshooting: troubleshooting-permissions.md
-      - Board Repository Discovery: repository-discovery-flow.md
-  - Development:
-    - Development Guide: development.md
+    - Firmware Uniqueness: firmware-uniqueness.md
+  - Contributing: development.md
 
 extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/VoltCyclone/PCILeechFWGenerator
     - icon: fontawesome/brands/discord
-      link: https://discord.com/users/429866199833247744
+      link: https://discord.gg/dwQfMNsb7W
 
 extra_javascript:
   - javascripts/datadog-rum.js

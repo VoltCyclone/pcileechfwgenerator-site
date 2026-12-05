@@ -1,456 +1,128 @@
+# TUI Guide
 
-# 🖥️ PCILeech Firmware Generator TUI
+The TUI is an interactive front end for the same build that `pcileech build` runs. You pick a donor, set a board and options, and watch the build run. This page covers launching it, its settings, saved profiles and keyboard shortcuts.
 
-[![PyPI version](https://badge.fury.io/py/pcileechfwgenerator.svg)](https://badge.fury.io/py/pcileechfwgenerator)
-[![Python Support](https://img.shields.io/pypi/pyversions/pcileechfwgenerator.svg)](https://pypi.org/project/pcileechfwgenerator/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+## Launch
 
-A modern Text User Interface (TUI) for the PCILeech firmware generation workflow, built with the Textual framework.
-
----
-
-## 📑 Table of Contents
-
-- [🔍 Overview](#-overview)
-- [🚀 Installation](#-installation)
-  - [Prerequisites](#prerequisites)
-  - [Install TUI Dependencies](#install-tui-dependencies)
-- [🎮 Usage](#-usage)
-  - [Launch TUI Mode](#launch-tui-mode)
-  - [TUI Interface Overview](#tui-interface-overview)
-- [✨ Features](#-features)
-  - [Device Management](#device-management)
-  - [Configuration Management](#configuration-management)
-  - [Build Monitoring](#build-monitoring)
-  - [System Integration](#system-integration)
-- [⚙️ Configuration Profiles](#️-configuration-profiles)
-  - [Profile Locations](#profile-locations)
-  - [Default Profiles](#default-profiles)
-  - [Creating Custom Profiles](#creating-custom-profiles)
-- [⌨️ Keyboard Shortcuts](#️-keyboard-shortcuts)
-- [🔧 Error Handling](#-error-handling)
-  - [Common Errors and Solutions](#common-errors-and-solutions)
-- [🚀 Advanced Features](#-advanced-features)
-  - [Behavior Profiling](#behavior-profiling)
-  - [System Status Monitoring](#system-status-monitoring)
-  - [Build Process Integration](#build-process-integration)
-  - [Configuration Validation](#configuration-validation)
-- [🐛 Troubleshooting](#-troubleshooting)
-  - [TUI Won't Start](#tui-wont-start)
-  - [Device Detection Issues](#device-detection-issues)
-  - [Build Failures](#build-failures)
-- [🛠️ Development](#️-development)
-  - [Architecture](#architecture)
-  - [Key Components](#key-components)
-  - [Extending the TUI](#extending-the-tui)
-- [🤝 Contributing](#-contributing)
-- [📄 License](#-license)
-- [⚠️ Disclaimer](#️-disclaimer)
-
----
-
-## 🔍 Overview
-
-The TUI provides an interactive, user-friendly interface that addresses the key pain points of the command-line workflow:
-
-- **Enhanced Device Discovery**: Visual PCIe device browser with detailed information
-- **Guided Configuration**: Intuitive configuration wizard with validation
-- **Real-time Build Monitoring**: Live progress tracking with resource usage
-- **Error Guidance**: Intelligent error analysis with suggested fixes
-- **Profile Management**: Save and load configuration profiles
-
-## 🚀 Installation
-
-### Prerequisites
-
-- Python 3.11 or higher
-- Root/sudo access (required for device binding)
-- Podman container runtime (optional, for Stage 2 templating)
-- PCILeech firmware generation environment
-
-### Install TUI Dependencies
+The TUI needs the `tui` extra, and root for VFIO:
 
 ```bash
-# Install TUI-specific dependencies
-pip install -r requirements-tui.txt
-
-# Or install individual packages
-pip install textual rich psutil watchdog pydantic
-```
-
-## 🎮 Usage
-
-### Launch TUI Mode
-
-There are several ways to launch the TUI:
-
-```bash
-# Method 1: Using the installed package with alias (recommended)
+pip install "pcileechfwgenerator[tui]"
 pcileech-sudo tui
-
-# Method 2: Using the installed package directly
-sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
-
-# Method 3: Development from repository
-sudo python3 pcileech.py tui
-
 ```
 
-> **Note**: TUI operations require root privileges for VFIO device access. The `pcileech-sudo` alias preserves the Python environment when running with sudo, preventing module import errors.
-
-### TUI Interface Overview
-
-The TUI is organized into several panels:
-
-#### 1. Device Selection Panel (Top Left)
-- Lists all detected PCIe devices
-- Shows device status, BDF address, name, driver, and IOMMU group
-- Provides device suitability indicators
-- Refresh and details buttons
-
-#### 2. Configuration Panel (Top Right)
-- Displays current build configuration
-- Shows board type, device type, and enabled features
-- Configure, load profile, and save profile buttons
-
-#### 3. Build Progress Panel (Middle)
-- Real-time build progress with stage tracking
-- Resource usage monitoring (CPU, memory, disk)
-- Build control buttons (start, pause, stop)
-- Log viewing capability
-
-#### 4. System Status Panel (Bottom Left)
-- Podman availability and status
-- Vivado detection and version
-- USB device count
-- Disk space information
-- Root access status
-
-#### 5. Quick Actions Panel (Bottom Right)
-- Device scanning
-- Output directory access
-- Build report viewing
-- Advanced settings
-- Documentation links
-
-## ✨ Features
-
-### Device Management
-
-- **Auto-discovery**: Automatically scans and lists PCIe devices
-- **Enhanced Information**: Shows vendor names, driver status, IOMMU groups
-- **Suitability Assessment**: Rates devices for firmware generation compatibility
-- **Driver Status**: Indicates if devices are bound to drivers
-
-### Configuration Management
-
-- **Profile System**: Save and load configuration profiles
-- **Default Profiles**: Pre-configured profiles for common scenarios:
-  - Network Device Standard
-  - Storage Device Optimized
-  - Quick Development
-  - Full Featured
-- **Validation**: Real-time configuration validation with error messages
-
-### Build Monitoring
-
-- **Stage Tracking**: Visual progress through 6 build stages:
-  1. Environment Validation
-  2. Device Analysis
-  3. Register Extraction
-  4. SystemVerilog Generation
-  5. Vivado Synthesis
-  6. Bitstream Generation
-- **Resource Monitoring**: Real-time CPU, memory, and disk usage
-- **Error Detection**: Automatic error detection with guided recovery
-
-### System Integration
-
-- **Backward Compatibility**: Maintains all existing CLI functionality
-- **Container Integration**: Seamless integration with Podman containers
-- **Log Management**: Integrated log viewing and analysis
-- **USB Device Support**: Automatic USB device detection for flashing
-
-## ⚙️ Configuration Profiles
-
-### Profile Locations
-
-Profiles are stored in `~/.pcileech/profiles/` as JSON files.
-
-### Default Profiles
-
-#### Network Device Standard
-```json
-{
-  "name": "Network Device Standard",
-  "board_type": "pcileech_35t325_x1",
-  "advanced_sv": true,
-  "enable_variance": true,
-  "behavior_profiling": true,
-  "profile_duration": 30.0,
-  "donor_dump": true
-}
-```
-
-#### Quick Development
-```json
-{
-  "name": "Quick Development",
-  "board_type": "pcileech_35t325_x1",
-  "advanced_sv": false,
-  "enable_variance": false,
-  "flash_after_build": true,
-  "donor_dump": true
-}
-```
-
-#### Local Build
-```json
-{
-  "name": "Local Build",
-  "board_type": "pcileech_35t325_x1",
-  "advanced_sv": true,
-  "enable_variance": true,
-  "donor_dump": false,
-  "local_build": true,
-  "donor_info_file": "~/.pcileech/donor_info.json"
-}
-```
-
-### Creating Custom Profiles
-
-1. Configure settings in the TUI
-2. Click "Save Profile"
-3. Enter a profile name
-4. Profile is saved to `~/.pcileech/profiles/`
-
-## ⌨️ Keyboard Shortcuts
-
-- `Ctrl+C`: Exit application
-- `Tab`: Navigate between panels
-- `Enter`: Activate selected button/item
-- `Space`: Toggle checkboxes
-- `↑/↓`: Navigate lists and tables
-- `F1`: Help (if implemented)
-
-## 🔧 Error Handling
-
-The TUI provides intelligent error analysis and guidance:
-
-### Common Errors and Solutions
-
-#### VFIO Binding Failed
-- **Cause**: IOMMU not enabled or vfio-pci module not loaded
-- **Solutions**:
-  - Enable IOMMU in BIOS
-  - Load vfio-pci module: `modprobe vfio-pci`
-  - Unbind current driver first
-
-#### Container Image Not Found
-- **Cause**: DMA firmware container not built
-- **Solutions**:
-  - The container is now automatically built when needed
-  - If automatic build fails, manually build with: `podman build -t dma-fw .`
-  - Check Podman installation and internet connectivity
-
-#### Insufficient Permissions
-- **Cause**: Not running with root privileges
-- **Solutions**:
-  - Run with sudo: `pcileech-sudo tui` (installed package)
-  - Or: `sudo python3 pcileech.py tui` (development from repository)
-  - Add user to required groups
-
-## 🚀 Advanced Features
-
-### Donor Device Configuration
-
-The TUI provides options for configuring how donor device information is obtained:
-
-- **Default Mode**: By default, the system builds and uses the donor_dump kernel module to extract real device information from the selected PCIe device. This provides the most accurate firmware generation.
-
-- **Local Build Mode**: When enabled, this mode skips using the donor_dump kernel module and instead uses either:
-  - A previously saved donor information file (specified via the "Donor Info File" option)
-  - Synthetic donor information generated based on the selected device type
-
-**Configuration Options:**
-- **Donor Dump**: Enable/disable using the donor_dump kernel module (enabled by default)
-- **Local Build**: Enable to use a donor info file or synthetic data instead of a real device
-- **Donor Info File**: Path to a JSON file containing donor information from a previous run
-
-**Benefits of Local Build Mode:**
-- **No Kernel Module**: Useful in environments where building kernel modules is restricted
-- **No Physical Device**: Generate firmware without requiring the donor device to be present
-- **Reproducible Builds**: Use the same donor information across multiple builds
-
-**Usage:**
-1. Select a device in the Device Selection Panel
-2. Open the Configuration Panel
-3. To use the default mode (recommended), ensure "Donor Dump" is enabled
-4. To use Local Build mode:
-   - Enable "Local Build" option
-   - Disable "Donor Dump" option
-   - Optionally specify a "Donor Info File" path
-5. Start the build process
-
-<!-- ![TUI Configuration Panel](../docs/images/tui_config_panel.png) -->
-*TUI Configuration Panel image would be displayed here*
-
-### Behavior Profiling
-
-The TUI provides a seamless interface for enabling and configuring behavior profiling:
-
-- **Enable/Disable**: Toggle behavior profiling in the configuration panel
-- **Duration Control**: Set custom profiling duration (in seconds)
-- **Real-time Monitoring**: Track profiling progress in the build progress panel
-- **Profile Integration**: Automatically integrates profiling data into the build process
-
-**Configuration Options:**
-- **Behavior Profiling**: Enable/disable the profiling feature
-- **Profile Duration**: Set the duration for capturing device behavior (default: 30.0 seconds)
-- **Device Type**: Select specific device type for optimized profiling
-
-**Benefits:**
-- **Enhanced Realism**: Generated firmware mimics actual device behavior patterns
-- **Improved Timing**: More accurate register access timing based on real measurements
-- **Optimized Performance**: Device-specific optimizations based on observed behavior
-
-**Usage:**
-1. Select a device in the Device Selection Panel
-2. Open the Configuration Panel
-3. Enable "Behavior Profiling" option
-4. Adjust "Profile Duration" if needed
-5. Start the build process
-
-During the build, a dedicated "Behavior Profiling" stage will appear in the progress panel, showing real-time status of the profiling process.
-
-### System Status Monitoring
-
-The TUI continuously monitors:
-- Podman service status
-- Vivado installation and version
-- Available USB devices
-- System resources (CPU, memory, disk)
-- VFIO support status
-
-### Build Process Integration
-
-- **Container Orchestration**: Manages Podman container lifecycle
-- **Progress Parsing**: Parses build output for progress indicators
-- **Resource Tracking**: Monitors system resource usage during builds
-- **Log Analysis**: Analyzes build logs for errors and warnings
-
-### Configuration Validation
-
-- **Real-time Validation**: Validates configuration as you type
-- **Compatibility Checks**: Warns about incompatible settings
-- **Resource Requirements**: Estimates resource requirements
-
-## 🐛 Troubleshooting
-
-### TUI Won't Start
-
-1. **Check Dependencies**:
-   ```bash
-   pip install -r requirements-tui.txt
-   ```
-
-2. **Check Python Version**:
-   ```bash
-   python3 --version  # Should be 3.11+
-   ```
-
-3. **Check Terminal Compatibility**:
-   - Ensure terminal supports ANSI colors
-   - Try different terminal emulator
-
-### Device Detection Issues
-
-1. **Run as Root**:
-   ```bash
-   # Using the installed package with alias (recommended)
-   pcileech-sudo tui
-   
-   # Or directly with installed package
-   sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
-   
-   # Or from repository (development)
-   sudo python3 pcileech.py tui
-   ```
-   
-   > **Note**: When running with sudo, ensure you're using the venv's Python (for installed packages) to avoid `ModuleNotFoundError: No module named 'src'` errors. The `pcileech-sudo` alias handles this automatically.
-
-2. **Check lspci**:
-   ```bash
-   lspci -Dnn
-   ```
-
-3. **Verify IOMMU**:
-   ```bash
-   dmesg | grep -i iommu
-   ```
-
-### Build Failures
-
-1. **Check Container Image**:
-   ```bash
-   podman images | grep dma-fw
-   ```
-
-2. **Verify Device Binding**:
-   ```bash
-   ls -la /dev/vfio/
-   ```
-
-3. **Check Logs**:
-   - Use "View Logs" button in TUI
-   - Check `generate.log` file
-
-## 🛠️ Development
-
-### Architecture
-
-The TUI follows a modular architecture:
-
-```
-src/tui/
-├── main.py              # Main application
-├── models/              # Data models
-├── core/                # Business logic services
-├── widgets/             # Custom UI widgets
-├── screens/             # Screen components
-└── styles/              # CSS styling
-```
-
-### Key Components
-
-- **DeviceManager**: PCIe device discovery and management
-- **ConfigManager**: Configuration and profile management
-- **BuildOrchestrator**: Build process orchestration
-- **StatusMonitor**: System status monitoring
-
-### Extending the TUI
-
-1. **Add New Widgets**: Create custom widgets in `src/tui/widgets/`
-2. **Add New Dialogs**: Create dialogs in `src/tui/dialogs/` (subclass `BaseDialog`)
-3. **Extend Models**: Add new data models in `src/tui/models/`
-4. **Add Services**: Create new services in `src/tui/core/`
-
-## 🤝 Contributing
-
-1. Follow the existing code structure
-2. Add type hints to all functions
-3. Include docstrings for public methods
-4. Test with various PCIe devices
-5. Ensure backward compatibility
-
-## 📄 License
-
-Same as the main PCILeech project.
-
-## ⚠️ Disclaimer
-
-This tool is intended for educational research and legitimate PCIe development purposes only. Users are responsible for ensuring compliance with all applicable laws and regulations. The authors assume no liability for misuse of this software.
-
----
-
-**Version 0.5.0** - Major release with TUI interface and professional packaging
+The TUI runs on Linux only. Without root it still starts, but the device checks that read VFIO and IOMMU state fail, so most donors show as unsuitable.
+
+## Screen layout
+
+- **Devices** (top left): every PCIe device on the host, with a search box, **Refresh**, **Details** and **Export List**.
+- **Configuration** (top right): the current board and mode, with **Configure** and **Profiles**.
+- **Compatibility**: why the selected device is or isn't a usable donor.
+- **Build**: status, progress, **Start Build**, **Stop** and **View Logs**.
+- **System status**: Podman, Vivado, USB devices, disk space and root access.
+- **Notifications**: messages from the TUI, including warnings about profiles.
+
+## Run a build
+
+1. Select the donor in the device list. Press `Ctrl+D` to see its details.
+2. Press `Ctrl+C` or click **Configure**, and set `board_type` to your board's `--board` name. See [Supported Boards and Devices](supported-devices.md) for the list.
+3. Choose local or container generation (see the next section).
+4. Click **Start Build** or press `Ctrl+S`.
+
+**Start Build** stays disabled until the device and settings are valid. Hover over it to see why. Common reasons are no board selected, a device bound to another driver, a device with no memory BARs, or an unsupported setting from an older profile.
+
+The TUI runs the whole pipeline: collection, generation and Vivado. See [How a Build Works](host-container-pipeline.md) for what each stage does.
+
+## Settings
+
+**Configure** shows every setting as a field. The ones you are most likely to change:
+
+| Setting | Effect | CLI equivalent |
+| --- | --- | --- |
+| `board_type` | Target board. Required. | `--board` |
+| `local_build` | Generate on the host instead of in a container | `--container-mode local` |
+| `output_directory` | Where generated files and the bitstream go | `--output` |
+| `datastore_directory` | Where collected donor data goes. Must be outside the output directory. | `--datastore` |
+| `behavior_profiling`, `profile_duration` | Profile the donor for the given number of seconds. Needs `local_build`. | `--profile SECONDS` |
+| `mmio_learning` | Learn registers by tracing the donor's driver. On by default. | `--no-mmio-learning` when off |
+| `mmio_exercise` | Exercise the device while tracing. On by default. | `--no-mmio-exercise` when off |
+| `writable_bar_fallback` | Serve writable RAM for a BAR with no learned register model. Not donor behavior. | `--writable-bar-fallback` |
+| `strict_bar_fidelity` | Reject served memory BARs smaller than 4 KB instead of rounding up | `--strict-bar-fidelity` |
+| `strict_cpl_timeout_fidelity` | Stop if the board can't represent the donor's completion-timeout settings | `--strict-cpl-timeout-fidelity` |
+| `ft601_legacy_phy` | Use the older FT601 PHY (CaptainDMA 100T only) | `--ft601-legacy-phy` |
+| `donor_info_file` | Donor template JSON that overrides collected values. Not an offline capture. | `--donor-template` |
+| `debug_mode` | Verbose output. Needs `enable_logging`. | `--verbose` |
+
+If `datastore_directory` is empty, the TUI uses a `pcileech_datastore` folder next to the output directory, or in the current directory when no output directory is set.
+
+## Local or container generation
+
+With `local_build` off, the TUI always generates in a container. That needs Podman (or Docker) and a source checkout of the generator. A pip install doesn't include the container build files, so turn `local_build` on if you installed with pip. See [Container Builds](container-builds.md).
+
+Behavior profiling only works with `local_build` on.
+
+## Profiles
+
+A profile is a saved set of settings. Press `Ctrl+P` or click **Profiles** to load, delete, export, import or create one. **Create New** saves the current settings under a name you enter.
+
+Profiles are JSON files in `~/.cache/pcileechfwgenerator/profiles/` in the home directory of the user running the TUI. Under `pcileech-sudo` that is usually root. Set `PCILEECH_CACHE_DIR` to use a different base directory. On first start, profiles from older releases in `~/.pcileech/profiles/` are copied to the new location.
+
+If they don't exist, the TUI creates four starting profiles: Network Device Standard, Storage Device Optimized, Quick Development and Full Featured. Storage Device Optimized and Full Featured turn on behavior profiling and local generation.
+
+### Older profiles
+
+Older releases had settings the build no longer supports. When you load a profile that uses them:
+
+- `advanced_sv`, `enable_variance` and `donor_dump` are reset to their defaults, and the Notifications panel shows a warning for each one.
+- Any other unsupported value stays in the profile, and **Start Build** stays disabled with a message such as `Unsupported build settings: optimization_level (use 'balanced')`.
+
+In **Configure**, these settings are labelled `override unavailable` along with the value to keep. Set each one to that value, then save the profile again.
+
+| Setting | Required value |
+| --- | --- |
+| `device_type` | `generic` |
+| `optimization_level` | `balanced` |
+| `advanced_sv`, `enable_variance`, `donor_dump` | off |
+| `enable_performance_counters`, `performance_counters` | off |
+| `enable_error_counters`, `power_management`, `error_handling` | on |
+| `flash_after_build`, `auto_install_headers`, `skip_board_check`, `disable_ftrace` | off |
+| `custom_parameters`, `feature_flags` | `{}` |
+| `compatibility_overrides` | `[]` |
+
+## Cancel a build
+
+Click **Stop** while a build runs. The TUI stops the build and every tool it started, including Vivado: it asks them to exit, waits briefly, then forces them. A stopped build leaves partial files in the output directory.
+
+If you stop during collection, the datastore can be left with a partial capture. The next build refuses to reuse it, so delete that directory or set a different `datastore_directory`.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+S` | Start build |
+| `Ctrl+C` | Open configuration |
+| `Ctrl+P` | Manage profiles |
+| `Ctrl+R` or `F5` | Refresh the device list |
+| `Ctrl+F` | Search and filter devices |
+| `Ctrl+D` | Show details of the selected device |
+| `Ctrl+L` | View build logs |
+| `F1` or `Ctrl+H` | Help |
+| `Esc` | Close a dialog |
+| `Ctrl+Q` | Quit |
+
+In the device list, move with the arrow keys, `Home`, `End`, `Page Up` and `Page Down`. `Tab` moves between controls.
+
+!!! note
+    `Ctrl+C` opens the configuration dialog. It doesn't quit. Use `Ctrl+Q` to quit.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `No module named 'textual'` | `pip install "pcileechfwgenerator[tui]"` in your venv |
+| `ModuleNotFoundError` under sudo | Launch with `pcileech-sudo tui` so sudo uses the venv's Python |
+| Every device shows as unsuitable | Run as root, and load VFIO with `sudo modprobe vfio vfio-pci` |
+| Start Build is disabled | Hover over the button for the reason, and see [Older profiles](#older-profiles) |
+| Container generation fails on a pip install | Turn on `local_build` |
+
+For anything else, run `pcileech-sudo check --device <BDF> --fix --interactive` and see [Troubleshooting](troubleshooting.md).

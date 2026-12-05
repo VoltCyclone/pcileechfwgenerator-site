@@ -1,333 +1,48 @@
-
-# Uniqueness Overview
-
-The PCILeech firmware generator creates authentic hardware clones by performing byte-perfect replication of donor device characteristics while maintaining a stable, reusable core architecture. The result is hardware that appears identical to the original device from the host OS perspective while providing consistent, predictable behavior across builds.
-
-## Key Benefits
-
-- **Perfect Stealth**: Identical PCIe fingerprints to donor hardware
-- **Build Consistency**: Same core IP across all generated firmware
-- **Research Flexibility**: Safe testing environment for security research
-- **Driver Compatibility**: Native vendor driver support without modifications
-
----
-
-## Deep-Cloned Device Anatomy
-
-The cloning process replicates critical hardware characteristics across multiple layers:
-
-| Layer | Cloned Components | Security Impact | Implementation Notes |
-|-------|------------------|-----------------|---------------------|
-| **PCIe Config Space** | 256-byte header + Extended Capabilities (PM, MSI/MSI-X, PCIe, VSEC) | Driver whitelisting, BIOS compatibility | Missing capabilities trigger Code 10 errors |
-| **BAR & Memory Map** | BAR0-BAR5 sizes, flags, alignment, prefetch settings | Fingerprint resistance | BAR entropy analysis defeated |
-| **Interrupt Topology** | MSI/MSI-X tables, indices, masks, PBA configuration | IRQ behavior matching | BRAM-mirrored for consistency |
-| **Link Behavior** | L0s/L1 timings, Max_Read_Request, advanced PCIe features | Advanced fingerprinting | ASPM, OBFF, Hot-plug states |
-| **Power & Error Handling** | ASPM policies, PME support, D-states, AER masks | Enterprise compliance | Byte-perfect POST auditing |
-
-## Configuration Space Layout
-
-```
-Offset 0x00-0xFF: Standard PCIe Header (256 bytes)
-├── 0x00-0x3F: Type 0/1 Configuration Header
-├── 0x40-0xFF: Capability Structures
-└── 0x100+:    Extended Capability Structures
-
-Extended Capabilities Chain:
-├── Power Management (PM)
-├── Message Signaled Interrupts (MSI/MSI-X)  
-├── PCIe Capability Structure
-├── Vendor Specific Extended Capability (VSEC)
-└── Advanced Error Reporting (AER)
-```
-
----
-
-## Build-Time Security Features
-
-### Entropy Generation
-
-- **Unique Bitstreams**: SHA-256 hash of donor configuration salted into unused BRAM
-- **Forensic Tracking**: Vivado version and build timestamp embedded in hidden VSEC
-- **P&R Randomization**: IO placement randomized within timing constraints
-- **Anti-Analysis**: Defeats simple bitstream diffing and pattern recognition
-
-### Implementation Details
-
-```verilog
-// Example: Build-time entropy injection
-localparam [255:0] BUILD_ENTROPY = 256'h{SHA256_HASH};
-localparam [63:0]  BUILD_TIMESTAMP = 64'h{UNIX_TIMESTAMP};
-
-// Hidden in unused VSEC register space
-assign vsec_entropy_reg = BUILD_ENTROPY[31:0];
-assign vsec_timestamp_reg = BUILD_TIMESTAMP[31:0];
-```
-
----
-
-## Detection-Resistance Validation
-
-### Automated Testing Matrix
-
-| Test Category | Tool/Method | Expected Behavior | Failure Indicators |
-|---------------|-------------|-------------------|-------------------|
-| **Basic Enumeration** | [`lspci -vvv`](https://linux.die.net/man/8/lspci), [`pcieutils`](https://github.com/billfarrow/pcieutils) | Identical vendor/device IDs, capability offsets | Mismatched PCI IDs, capability gaps |
-| **Driver Loading** | Windows Device Manager, Linux modprobe | Native vendor driver loads without warnings | Code 10 errors, unsigned driver prompts |
-| **Stress Testing** | MSI flood tests, hot-reset cycles | Stable operation under load | System hangs, IRQ storms |
-| **Security Scanning** | Anti-tamper suites (Falcon, Ranger) | No anomaly alerts | Link state mismatches, timing deviations |
-| **Power Management** | ASPM state transitions, D-state cycling | Identical power behavior to donor | PME assertion failures, ASPM violations |
-
-### Validation Scripts
-
-```bash
-#!/bin/bash
-# Basic validation suite
-echo "=== PCIe Device Validation ==="
-
-# Check PCI configuration space
-lspci -s $DEVICE_BDF -vvv > current_config.txt
-diff -u donor_config.txt current_config.txt
-
-# Verify driver loading
-if lsmod | grep -q $EXPECTED_DRIVER; then
-    echo "✓ Driver loaded successfully"
-else
-    echo "✗ Driver loading failed"
-fi
-
-# Test MSI-X functionality  
-echo "Testing interrupt handling..."
-./test_msix_vectors $DEVICE_BDF
-```
-
----
-
-## Immutable Core Architecture
-
-The firmware maintains a stable core while adapting the peripheral interface:
-
-```
-┌─────────────────────────────────────────┐
-│           Donor-Specific Shell          │ ← Cloned: IDs, BARs, MSI-X
-├─────────────────────────────────────────┤
-│              Stable Core IP             │ ← Consistent across builds
-│  ┌─────────────────────────────────────┐ │
-│  │        AXI-PCIe Bridge              │ │ ← Single timing closure
-│  │  • TLP packet processing           │ │
-│  │  • Configuration space handler     │ │
-│  │  • Completion timeout logic        │ │
-│  └─────────────────────────────────────┘ │
-│  ┌─────────────────────────────────────┐ │
-│  │        DMA Scatter-Gather           │ │ ← Shared test benches
-│  │  • Descriptor ring management      │ │
-│  │  • Memory protection checks        │ │
-│  │  • Bandwidth throttling            │ │
-│  └─────────────────────────────────────┘ │
-│  ┌─────────────────────────────────────┐ │
-│  │      Debug & Monitoring             │ │ ← Identical CSR map
-│  │  • UART/JTAG interfaces            │ │
-│  │  • Performance counters            │ │
-│  │  • ECC status registers            │ │
-│  └─────────────────────────────────────┘ │
-└─────────────────────────────────────────┘
-```
-
-### Core IP Benefits
-
-- **Timing Closure**: Single PLL domain, pre-verified timing constraints
-- **Test Coverage**: Shared test benches across all device variants
-- **Debug Consistency**: Identical register map for all builds
-- **Maintenance**: Core updates propagate to all device types
-
----
-
-## Performance Metrics
-
-### Resource Utilization
-
-| Metric | Artix-7 35T | Artix-7 75T | Artix-7 100T | Variation | Notes |
-|--------|-------------|-------------|--------------|-----------|-------|
-| **Fmax** | 150 MHz | 165 MHz | 175 MHz | ±5% | Single PLL domain |
-| **LUT Utilization** | 85% | 45% | 35% | ±3% donor variance | BAR decode depth only |
-| **BRAM Usage** | 44 × 36Kb | 44 × 36Kb | 44 × 36Kb | Fixed | MSI-X tables + buffers |
-| **DSP Slices** | 12 | 12 | 12 | Fixed | DMA checksum engines |
-| **Static Power** | 180mW | 200mW | 220mW | ±20mW | Temperature dependent |
-
-### Timing Analysis
-
-```tcl
-# Critical path constraints
-create_clock -period 6.667 -name pcie_clk [get_ports pcie_clk_p]
-set_input_delay -clock pcie_clk -max 2.0 [get_ports pcie_rx_p]
-set_output_delay -clock pcie_clk -max 2.0 [get_ports pcie_tx_p]
-
-# Cross-clock domain constraints
-set_clock_groups -asynchronous -group [get_clocks pcie_clk] -group [get_clocks user_clk]
-```
-
----
-
-## Security & Research Applications
-
-### Use Case Matrix
-
-| Role | Application | Implementation | Risk Mitigation |
-|------|-------------|----------------|-----------------|
-| **Red Team** | Hardware implants, DMA attacks | Covert data exfiltration via cloned capture cards | Air-gapped testing, legal authorization |
-| **Blue Team** | SIEM tuning, anomaly detection | Generate realistic traffic without production risk | Isolated lab networks, controlled scenarios |
-| **Academia** | PCIe security research | TLP poisoning, IOMMU bypass studies | Ethical review, responsible disclosure |
-| **Tool Vendors** | Legacy hardware validation | Driver testing against discontinued hardware | Licensing compliance, IP protection |
-| **Forensics** | Evidence preservation | Bit-perfect hardware replication for analysis | Chain of custody, legal admissibility |
-
-### Research Scenarios
-
-```python
-# Example: DMA attack simulation
-class DMAAttackSimulator:
-    def __init__(self, target_device):
-        self.device = target_device
-        self.memory_map = self.scan_physical_memory()
-    
-    def extract_credentials(self):
-        """Simulate credential extraction via DMA"""
-        for region in self.memory_map:
-            if self.contains_sensitive_data(region):
-                yield self.extract_region(region)
-    
-    def inject_payload(self, payload):
-        """Simulate code injection via DMA writes"""
-        target_addr = self.find_executable_region()
-        return self.device.dma_write(target_addr, payload)
-```
-
----
-
-## Troubleshooting & Error Handling
-
-### Common Issues & Solutions
-
-#### Build-Time Errors
-
-| Error | Cause | Solution | Prevention |
-|-------|-------|----------|-----------|
-| **Timing Closure Failure** | Complex donor BAR decode logic | Reduce Fmax target, pipeline critical paths | Pre-validate donor complexity |
-| **Resource Overflow** | Large MSI-X tables on small FPGAs | Use external memory for tables | Check resource requirements early |
-| **P&R Failure** | IO pin conflicts | Adjust pin assignments, use different package | Validate pinout before synthesis |
-
-#### Runtime Issues
-
-| Symptom | Likely Cause | Diagnostic Steps | Fix |
-|---------|--------------|------------------|-----|
-| **Code 10 Error** | Missing/incorrect capabilities | Compare [`lspci`](https://linux.die.net/man/8/lspci) output with donor | Update capability chain |
-| **IRQ Storm** | MSI-X table corruption | Check interrupt vectors with [`/proc/interrupts`](https://www.kernel.org/doc/Documentation/filesystems/proc.txt) | Rebuild MSI-X configuration |
-| **DMA Timeout** | Incorrect BAR mapping | Verify memory regions with [`/proc/iomem`](https://www.kernel.org/doc/Documentation/filesystems/proc.txt) | Fix BAR size/alignment |
-| **Link Training Failure** | PCIe electrical issues | Check link status with [`setpci`](https://linux.die.net/man/8/setpci) | Verify signal integrity |
-
-### Debug Infrastructure
-
-```verilog
-// Integrated debug features
-module debug_controller (
-    input wire clk,
-    input wire rst_n,
-    
-    // Debug interfaces
-    output wire [31:0] debug_status,
-    output wire [63:0] error_counters,
-    input wire [31:0] debug_control,
-    
-    // UART debug output
-    output wire uart_tx,
-    input wire uart_rx
-);
-
-// Performance monitoring
-always @(posedge clk) begin
-    if (!rst_n) begin
-        pcie_tlp_count <= 0;
-        dma_transfer_count <= 0;
-        error_count <= 0;
-    end else begin
-        if (tlp_valid) pcie_tlp_count <= pcie_tlp_count + 1;
-        if (dma_done) dma_transfer_count <= dma_transfer_count + 1;
-        if (error_detected) error_count <= error_count + 1;
-    end
-end
-```
-
----
-
-## Best Practices
-
-### Development Workflow
-
-1. **Donor Analysis**: Thoroughly characterize donor device before cloning
-2. **Incremental Testing**: Validate each capability block individually
-3. **Regression Testing**: Maintain test suite for all supported donors
-4. **Version Control**: Tag bitstreams with donor fingerprints
-5. **Documentation**: Maintain detailed build logs and test results
-
-### Security Considerations
-
-- **Isolation**: Test in air-gapped environments
-- **Backup**: Always preserve original donor firmware
-- **Validation**: Verify cloned behavior matches donor exactly
-- **Monitoring**: Log all device interactions for analysis
-- **Updates**: Regularly update against new detection methods
-
----
-
-## Legal & Ethical Considerations
-
-### ⚠️ Critical Warnings
-
-| Risk Category | Concern | Mitigation |
-|---------------|---------|------------|
-| **Legal Compliance** | Hardware impersonation may violate local laws | Consult legal counsel, obtain proper authorization |
-| **Network Security** | Unauthorized device deployment | Use only in authorized test environments |
-| **Intellectual Property** | Donor firmware may be copyrighted | Respect vendor IP rights, fair use only |
-| **Safety** | Malformed firmware can damage hardware | Maintain serial console access, backup procedures |
-
-### Responsible Use Guidelines
-
-- **Authorization**: Obtain explicit permission before deploying on any network
-- **Disclosure**: Follow responsible disclosure for security vulnerabilities
-- **Documentation**: Maintain detailed logs of all testing activities
-- **Isolation**: Use dedicated test hardware and networks
-- **Backup**: Always preserve original firmware before modifications
-
-### Emergency Procedures
-
-```bash
-#!/bin/bash
-# Emergency recovery procedures
-
-echo "=== Emergency Recovery ==="
-
-# Restore original firmware
-if [ -f "donor_backup.bin" ]; then
-    echo "Restoring donor firmware..."
-    flashrom -p internal -w donor_backup.bin
-fi
-
-# Reset PCIe subsystem
-echo "Resetting PCIe..."
-echo 1 > /sys/bus/pci/devices/$DEVICE_BDF/remove
-echo 1 > /sys/bus/pci/rescan
-
-# Check system stability
-dmesg | tail -20
-```
-
----
-
-## Conclusion
-
-The PCILeech firmware generator provides a robust foundation for security research and hardware analysis through authentic device cloning. By maintaining perfect external compatibility while ensuring internal consistency, it enables safe, reproducible testing scenarios that would be impossible with original hardware.
-
-**Key Takeaways:**
-
-- Byte-perfect cloning ensures undetectable operation
-- Immutable core architecture provides build consistency  
-- Comprehensive validation prevents deployment issues
-- Responsible use requires proper authorization and safety measures
+# Firmware Uniqueness
+
+Every build is tied to the donor you collected. The firmware is only as faithful
+as that donor's own data, and the capture that produced it holds that donor's
+real PCIe identity. This page explains what makes a build specific and how to
+keep your firmware and captures private.
+
+## What makes a build specific to its donor
+
+The generator does not ship a generic or synthetic device. A build carries the
+real data collected from your donor:
+
+- The donor's vendor ID, device ID, subsystem IDs, revision, and class code.
+- The donor's capability chain and extended capabilities, cloned into the 4 KB
+  config space shadow. See [Config Space](config-space-shadow.md).
+- The donor's BAR sizes and types.
+- The donor's MSI-X table layout, served from its own BAR. See
+  [MSI-X and Requester Support](msix-and-requester.md).
+- Learned BAR register behavior, where `mmiotrace` could capture it. See
+  [BAR Register Emulation](device-specific-bar-implementation.md).
+
+Because all of this comes from one real donor, firmware built from one capture
+is not interchangeable with firmware built from another.
+
+## Builds refuse rather than guess
+
+If a capture is missing a required identity field, or a field is zero, the build
+stops with an error instead of filling in a placeholder. There is no
+synthetic-donor mode, and placeholder IDs are an explicit anti-pattern. A build
+that cannot find usable donor identity fails loudly so it never emits firmware
+carrying Xilinx default IDs. Collect the donor again and confirm its IDs were
+captured before rebuilding.
+
+## Keep your firmware and captures private
+
+A capture is a record of a real device you own. Treat it as sensitive:
+
+- A capture directory holds the donor's real PCIe identity. Do not share it. The
+  collector writes a `CAPTURE_WARNING.txt` into each capture directory as a
+  reminder.
+- A capture is tied to the machine that collected it, so it cannot be used for
+  an offline build on another machine. See [Offline Captures](offline-captures.md).
+- Keep generated bitstreams private too. A bitstream is specific to your donor
+  and reveals its identity.
+
+!!! warning "Use only with hardware and systems you own or are authorized to test"
+    This firmware is for a donor you own, used against systems you own or have
+    explicit permission to test. See the legal notice in the project README.

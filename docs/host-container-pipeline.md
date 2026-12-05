@@ -1,60 +1,73 @@
-# Host → Container → Host Pipeline
+# How a Build Works
 
-This project uses a host-first build pipeline to ensure no VFIO access occurs inside the container. The container only parses staged data and generates artifacts.
+A build runs in three stages. Only the first touches the donor, and only the first and last need the host.
 
-## Stages
+| Stage | Runs on | Needs |
+| --- | --- | --- |
+| 1. Collect | Host, as root | The donor card, VFIO and IOMMU |
+| 2. Generate | Host or container | The collected data |
+| 3. Synthesize | Host | Vivado |
 
-1) Host collect
-- Reads PCIe config space from the donor device
-- Parses MSI-X capability
-- Writes a datastore with:
-  - device_context.json (config_space_hex)
-  - msix_data.json (config_space_hex + msix_info)
+## Stage 1: collect
 
-2) Container templating (or local fallback)
-- Runs parsing and template generation against the staged datastore
-- No device access in this stage
-- Outputs SystemVerilog, TCL, and other artifacts into `output/`
+The tool binds the donor to VFIO and reads its config space, BARs, capability chain and MSI-X table. It then learns register behavior by tracing the donor's native driver with `mmiotrace`. Skip the tracing with `--no-mmio-learning`, or trace only the driver probe without exercising the device with `--no-mmio-exercise`.
 
-3) Host Vivado
-- Runs Vivado batch through the generated `build_all.tcl`, the only Stage 3 entry
-- Refuses Stage 2 inputs that changed after Stage 2 finished
-- Writes the bitstream only after routed timing, clock coverage, DRC and CDC checks pass (see [Build Gates](build-gates.md))
+The results go into the datastore. If the datastore already holds a capture, the tool skips this stage and reuses it.
 
-## Commands
+## Stage 2: generate
 
-### For Installed Package (Recommended)
+The tool renders SystemVerilog, TCL and COE files from the collected data. This stage never reads the device, so it can run in a container.
 
-- Stage 1 only (collect and exit):
-```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board <BOARD> --host-collect-only
+- `--container-mode auto` (the default) uses a container when one is available and asks you to choose at a terminal.
+- `--container-mode container` always uses a container.
+- `--container-mode local` or `--local` runs on the host.
+
+See [Container Builds](container-builds.md) for what the container needs.
+
+## Stage 3: synthesize
+
+Vivado runs in batch mode on the host through the generated `build_all.tcl`. The tool finds Vivado on your `PATH`, or you can point it at an install with `--vivado-path`. Use `--vivado-jobs` to set parallel jobs (default 4).
+
+Stage 3 refuses generated files that changed after Stage 2 finished. The bitstream is written only after routed timing, clock coverage, DRC and CDC checks pass. See [Build Gates](build-gates.md).
+
+## Datastore layout
+
+The datastore defaults to `pcileech_datastore` in the current directory. Change it with `--datastore`.
+
+```
+pcileech_datastore/
+├── device_context.json     # donor config space, BARs and capabilities
+├── msix_data.json          # donor MSI-X data
+├── register_learning.json  # learned register behavior, when tracing ran
+├── CAPTURE_WARNING.txt     # reminder that the capture holds your donor's identity
+└── output/                 # generated files, build_all.tcl, and the bitstream
 ```
 
-- Full pipeline (collect → container → Vivado):
-```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board <BOARD>
-```
+Use `--output` to put generated files somewhere other than `<datastore>/output`.
 
-- Local (no container):
-```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board <BOARD> --local
-```
+!!! warning
+    The datastore contains your donor's real identifiers. Keep it private.
 
-### For Development from Repository
+## Run the stages separately
+
+Collect only, then stop:
 
 ```bash
-sudo python3 pcileech.py build --bdf 0000:03:00.0 --board <BOARD>
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --host-collect-only
 ```
 
-## Datastore
+Generate from that capture without running Vivado:
 
-- Default directory: `pcileech_datastore/` (override with `--datastore`)
-- Files:
-  - device_context.json
-  - msix_data.json
-  - output/ (generated artifacts)
+```bash
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --templates-only
+```
 
-## Notes
+Generate and synthesize from that capture by running the same command without `--templates-only`. There is no option to run only Stage 3; a rebuild always regenerates first.
 
-- Container mode uses Podman. Image tag: `pcileech-fwgen` (built from `Containerfile` if not present)
-- No VFIO actions run inside the container; failures occur early if the datastore is missing or incomplete.
+Use the same `--datastore` for every step. When a build reuses a capture, it first checks the device at the captured address:
+
+- **Donor present and matching:** a normal build.
+- **No device at that address:** an unverified offline build, with a warning and a prompt. See [Offline Captures](offline-captures.md).
+- **A different device at that address:** the build stops with an error.
+
+The tool never overwrites a capture. To collect again, use a new `--datastore` or delete the old one. If an earlier collection was interrupted, the build refuses the partial capture and asks you to do the same.

@@ -1,259 +1,135 @@
-# Installation Guide
+# Installation
 
-This is the **one definitive guide** for installing PCILeech Firmware Generator. Follow these steps in order.
+Follow these steps in order. They cover a Linux host from a clean state through a working, VFIO-ready install.
 
-## System Requirements
+## Requirements
 
-| Requirement | Details |
-|-------------|---------|
-| **Operating System** | Linux only (Ubuntu 22.04+ recommended) |
-| **Python** | 3.11 or higher |
-| **RAM** | 4GB minimum, 8GB recommended |
-| **Disk** | 2GB free space |
-| **Hardware** | Any PCIe device as donor (cheap NICs work great) |
+- Linux only: Ubuntu 22.04+ or Debian 12+. macOS, Windows and WSL2 do not expose VFIO and are not supported.
+- Python 3.11 or newer.
+- A donor PCIe card. An inexpensive NIC works well.
+- Vivado 2022.2 or newer, if you want to build a bitstream (optional; see [Vivado setup](vivado-setup.md)).
+- Podman, if you want to run the generate stage in a container (optional).
 
-## Step 1: Install the Package
+## Install into a virtual environment
 
-### On Ubuntu 22.04+ / Debian 12+ / Modern Linux
-
-Modern Linux distributions protect system Python. You **must** use a virtual environment:
+Modern distributions protect the system Python under PEP 668. Installing into it fails with `externally-managed-environment`, so install into a virtual environment.
 
 ```bash
-# Create virtual environment
 python3 -m venv ~/.pcileech-venv
-
-# Activate it
 source ~/.pcileech-venv/bin/activate
-
-# Install with TUI support (recommended)
-pip install pcileechfwgenerator[tui]
-
-# Verify it works
+pip install "pcileechfwgenerator[tui]"
 pcileech version
 ```
 
-The pip package bundles the board files, so `pip install` finds boards without a git checkout. Only a source checkout needs `git clone --recurse-submodules` (see [From Source](#from-source-development)).
+The `[tui]` extra pulls in the interactive interface. Without it the TUI fails with `No module named 'textual'`.
 
-!!! warning "Don't skip the virtual environment"
-    Running `pip install pcileechfwgenerator` directly **will fail** on modern systems with an `externally-managed-environment` error. Always use a venv.
+The pip package bundles the board files, so a pip install finds boards with no git checkout.
 
-### Running with Root Access (Required for VFIO)
+!!! warning "Do not skip the virtual environment"
+    Running `pip install pcileechfwgenerator` against the system Python fails with `externally-managed-environment` on current distros. Always use a venv.
 
-Since VFIO requires root, you must use the venv's Python directly with sudo:
+## Set up the root alias
+
+VFIO needs root, and `sudo pcileech` would run the system Python instead of the venv's. Run the venv's Python directly under sudo, and add an alias for it (`-E` keeps environment settings such as `PCILEECH_TELEMETRY`):
 
 ```bash
-# This is the correct way to run with sudo:
-sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
-
-# Add this alias to your ~/.bashrc for convenience:
-echo "alias pcileech-sudo='sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main'" >> ~/.bashrc
+echo "alias pcileech-sudo='sudo -E ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main'" >> ~/.bashrc
 source ~/.bashrc
+```
 
-# Then you can simply run:
+After this, `pcileech-sudo` runs any command that needs root:
+
+```bash
 pcileech-sudo tui
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
 ```
 
-## Step 2: Enable IOMMU
+Use plain `pcileech` for commands that do not touch hardware, such as `pcileech version`.
 
-IOMMU must be enabled in your BIOS and kernel for VFIO to work.
+## Enable IOMMU
 
-### 2.1 Edit GRUB Configuration
+IOMMU must be on in both the BIOS and the kernel for VFIO to work. Enable VT-d (Intel) or AMD-Vi (AMD) in your BIOS, then add the kernel parameters.
 
-```bash
-sudo nano /etc/default/grub
-```
-
-Find the line starting with `GRUB_CMDLINE_LINUX` and add IOMMU parameters:
+Edit `/etc/default/grub` and add to `GRUB_CMDLINE_LINUX`:
 
 ```bash
-# For Intel CPUs:
-GRUB_CMDLINE_LINUX="intel_iommu=on iommu=pt"
+# Intel CPUs
+intel_iommu=on iommu=pt
 
-# For AMD CPUs:
-GRUB_CMDLINE_LINUX="amd_iommu=on iommu=pt"
+# AMD CPUs
+amd_iommu=on iommu=pt
 ```
 
-### 2.2 Update GRUB and Reboot
+Then update GRUB and reboot:
 
 ```bash
 sudo update-grub
 sudo reboot
 ```
 
-### 2.3 Verify IOMMU is Active
-
-After reboot:
+After the reboot, confirm it took:
 
 ```bash
-dmesg | grep -i iommu
-# Should show IOMMU enabled messages
-
-cat /proc/cmdline
-# Should include intel_iommu=on or amd_iommu=on
+cat /proc/cmdline        # should include intel_iommu=on or amd_iommu=on
+dmesg | grep -i iommu    # should show IOMMU enabled
 ```
 
-## Step 3: Load VFIO Modules
+## Load the VFIO modules
 
 ```bash
-# Load modules now
 sudo modprobe vfio vfio-pci
-
-# Make them load on boot
-echo "vfio" | sudo tee -a /etc/modules
-echo "vfio-pci" | sudo tee -a /etc/modules
 ```
 
-## Step 4: Verify Installation
-
-Run the built-in diagnostics:
+To load them on every boot:
 
 ```bash
-# Check overall system readiness
+echo vfio | sudo tee -a /etc/modules
+echo vfio-pci | sudo tee -a /etc/modules
+```
+
+## Verify with check
+
+The `check` command runs VFIO diagnostics. Run it on the whole system, or against a specific device by its BDF:
+
+```bash
 pcileech-sudo check
-
-# Check a specific device (replace with your device's BDF)
-pcileech-sudo check --device 0000:03:00.0 --interactive
+pcileech-sudo check --device 0000:03:00.0 --fix --interactive
 ```
 
-## Step 5: First Build
+Without flags it only reports. `--fix` writes the suggested commands to a script, and `--fix --interactive` asks whether to run it. Find a device's BDF with `lspci -Dnn`.
 
-You're ready to generate firmware!
+## Optional: Vivado
 
-```bash
-# Launch the interactive TUI (recommended for first-time users)
-pcileech-sudo tui
+Vivado is only needed for Stage 3, which turns the generated files into a bitstream. You can generate all SystemVerilog, COE and TCL files without it by passing `--templates-only`.
 
-# Or use CLI directly
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
-```
+The free Vivado ML Standard edition covers every supported board except `pcileech_ac701`. Install it, make `vivado` discoverable, then point builds at it. See [Vivado setup](vivado-setup.md) for the edition and version details and how the tool locates Vivado.
 
-See the [Quick Start Guide](quick-start.md) for detailed usage instructions.
+## Optional: container mode
 
----
-
-## Optional: Vivado for FPGA Synthesis
-
-Vivado is only needed for Stage 3, which turns the generated files into a bitstream. The generator produces all SystemVerilog, COE and TCL files without Vivado when you pass `--templates-only`.
-
-### Install Vivado ML Standard (Free)
-
-1. Download the installer from [Xilinx Downloads](https://www.xilinx.com/support/download.html)
-2. Choose Vivado ML Standard Edition (free, no license file required for 7-series parts up to the 100T)
-3. Run the installer and select 7 Series devices
-
-Vivado 2022.2 or newer is required. See [Vivado Setup](vivado-setup.md) for editions, versions and errors.
-
-### Configure Vivado Environment
-
-Add to `~/.bashrc`:
+Container mode runs Stage 2 (generation) in an isolated Podman container. The container never accesses VFIO; Stage 1 and Stage 3 still run on the host.
 
 ```bash
-source /tools/Xilinx/2025.1/Vivado/settings64.sh  # Adjust path and version
-```
-
-### Use Vivado with PCILeech
-
-```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
-    --vivado-path /tools/Xilinx/2025.1/Vivado \
-    --vivado-jobs 4
-```
-
-Stage 3 runs only through the generated `build_all.tcl`, and a bitstream is written only after the build gates pass. See [Build Gates](build-gates.md).
-
----
-
-## Optional: Container Mode (Podman)
-
-Container mode provides isolated, reproducible builds for Stage 2 (templating). The container does NOT access VFIO - all hardware access happens on the host in Stage 1. Container mode uses Podman.
-
-```bash
-# Install Podman
 sudo apt install podman
-
-# Container is built automatically on first use
-# No additional configuration needed
 ```
 
-When you run a build, you'll be prompted to choose container or local mode. Set `PCILEECH_AUTO_CONTAINER=1` to auto-select container mode.
+The image is built on first use from a git checkout. A pip install has no container build context, so container mode needs a source checkout or `PCILEECH_SOURCE_DIR` pointing at one; otherwise use `--container-mode local`. See [Container builds](container-builds.md).
 
----
+## Install from source
 
-## Troubleshooting
-
-### "externally-managed-environment" Error
-
-You're trying to install without a virtual environment. Go back to Step 1 and create a venv.
-
-### "ModuleNotFoundError: No module named 'textual'"
-
-You installed without TUI support. Reinstall with:
-
-```bash
-source ~/.pcileech-venv/bin/activate
-pip install pcileechfwgenerator[tui]
-```
-
-### "Permission denied" / "VFIO" Errors
-
-Make sure you're running with sudo using the venv's Python:
-
-```bash
-sudo ~/.pcileech-venv/bin/python3 -m pcileechfwgenerator.pcileech_main tui
-```
-
-### "IOMMU not available"
-
-1. Check that IOMMU is enabled in your BIOS (often called "VT-d" for Intel or "AMD-Vi" for AMD)
-2. Verify kernel parameters: `cat /proc/cmdline` should show `intel_iommu=on` or `amd_iommu=on`
-3. Check dmesg: `dmesg | grep -i iommu`
-
-### "Device not found" / "No VFIO group"
-
-1. List your devices: `lspci -Dnn`
-2. Check IOMMU groups: `find /sys/kernel/iommu_groups/ -type l`
-3. Run interactive diagnostics: `pcileech-sudo check --device 0000:XX:XX.X --interactive`
-
-### Locked IP Cores (Vivado)
-
-If Vivado complains about locked IP cores during synthesis:
-
-1. Make sure you have Vivado ML Standard (free) or a valid license
-2. The build attempts to resolve locked IP cores automatically
-3. If it still fails, see the [Troubleshooting Guide](troubleshooting.md) and [Vivado Setup](vivado-setup.md)
-
-For detailed troubleshooting, see the [Troubleshooting Guide](troubleshooting.md).
-
----
-
-## Alternative Installation Methods
-
-### From Source (Development)
-
-A source checkout needs the board submodule. Cloning without `--recurse-submodules` is the most common cause of "boards not found"; fix it with `git submodule update --init --recursive`.
+A source checkout needs the board submodule. Cloning without `--recurse-submodules` is the most common cause of "no boards available"; fix it with `git submodule update --init --recursive`.
 
 ```bash
 git clone --recurse-submodules https://github.com/VoltCyclone/PCILeechFWGenerator.git
 cd PCILeechFWGenerator
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[tui]"
+pip install -e ".[dev]"
 ```
 
-### Using pipx
+See [CONTRIBUTING.md](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/CONTRIBUTING.md) for tests, code style and pull requests.
 
-```bash
-sudo apt install pipx
-pipx ensurepath
-pipx install 'pcileechfwgenerator[tui]'
-sudo $(which pcileech) tui
-```
+## Next steps
 
----
-
-## Next Steps
-
-- **[Quick Start Guide](quick-start.md)** - Generate your first firmware
-- **[Host-Container Pipeline](host-container-pipeline.md)** - Understand the 3-stage build process
-- **[Troubleshooting](troubleshooting.md)** - Fix common issues
+- [Quick start](quick-start.md): generate your first firmware.
+- [Build walkthrough](build-walkthrough.md): each stage in detail.
+- [Troubleshooting](troubleshooting.md): common issues and fixes.

@@ -1,267 +1,69 @@
 # Container Builds
 
-## Overview
+The generate stage (Stage 2) can run in a container instead of on the host. Collection and Vivado always run on the host. See [How a Build Works](host-container-pipeline.md) for the full pipeline.
 
-PCILeechFWGenerator uses a **3-stage host-container-host pipeline** where containers handle only the templating stage (Stage 2). The container does NOT access VFIO devices directly.
+## When to use it
 
-**Key Point**: The build stages are:
+Use the container when you want generation isolated from your host Python and pinned to the board files your checkout expects. Use local generation when you installed with pip, have no network access, or want a faster build. Both produce the same files.
 
-1. **Stage 1 (Host)**: Collect device data via VFIO on the host
-2. **Stage 2 (Container or Local)**: Generate firmware artifacts from collected data
-3. **Stage 3 (Host)**: Run Vivado synthesis on the host
+## Requirements
 
-The container only runs Stage 2 (templating) with `PCILEECH_HOST_CONTEXT_ONLY=1` set, which means it skips all VFIO/sysfs operations and uses the pre-collected device data.
+- **Podman.** Docker also works; the tool uses Podman if both are installed.
+- **A source checkout.** The image is built from the repository's `Containerfile`, which a pip install doesn't include. Clone with submodules:
 
-## How It Works
+    ```bash
+    git clone --recurse-submodules https://github.com/VoltCyclone/PCILeechFWGenerator.git
+    ```
 
-### 3-Stage Build Pipeline
+    Run the build from inside the checkout, or set `PCILEECH_SOURCE_DIR` to its path. `sudo` drops environment variables unless you preserve them.
 
-When you execute a build command:
+- **git**, to read which `voltcyclone-fpga` commit the checkout pins. A ZIP download of the repository doesn't work.
+- **Network access.** The image is rebuilt from scratch for every container build and fetches the pinned board files from GitHub.
 
-```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
-```
+If any of these is missing, `--container-mode auto` falls back to local generation. `--container-mode container` stops with an error instead.
 
-The build system orchestrates:
-
-1. **Stage 1 - Host Collection**: Binds device to VFIO, extracts config space, capabilities, BAR info
-2. **Stage 2 - Container Templating**: Generates SystemVerilog, TCL scripts from collected data (no VFIO access)
-3. **Stage 3 - Host Vivado**: Runs synthesis on the host (if Vivado is configured)
-
-### Container Does NOT Access VFIO
-
-The container is passed environment variables that signal it to skip VFIO operations:
-
-- `PCILEECH_HOST_CONTEXT_ONLY=1` - Use pre-collected context files
-- `DEVICE_CONTEXT_PATH=/app/output/device_context.json` - Path to collected data
-- `MSIX_DATA_PATH=/app/output/msix_data.json` - Path to MSI-X data
-
-The `entrypoint.sh` detects these flags and skips all VFIO/module operations:
+## Choose local or container
 
 ```bash
-# From entrypoint.sh
-case "${PCILEECH_HOST_CONTEXT_ONLY:-0}" in
-    1|true|TRUE|yes|on) SHOULD_SKIP_VFIO=1 ;;
-esac
-```
-
-### Container Build Process
-
-The Containerfile builds an image with:
-
-- `voltcyclone-fpga` repository cloned during build (not as submodule)
-- Patched VFIO constants for the container's kernel headers
-- Python dependencies pre-installed
-
-```dockerfile
-# From Containerfile
-RUN mkdir -p lib && \
-    git clone --depth 1 https://github.com/VoltCyclone/voltcyclone-fpga.git lib/voltcyclone-fpga
-```
-
-## User Workflow
-
-### Standard Build (Recommended)
-
-```bash
-# Full 3-stage build
+# Ask at a terminal, or fall back to local if no container is usable (default)
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
 
-# With custom output directory
-pcileech-sudo build \
-  --bdf 0000:03:00.0 \
-  --board pcileech_35t325_x1 \
-  --datastore ~/pcileech-builds
-
-# Using TUI (recommended for first-time users)
-pcileech-sudo tui
-```
-
-### Container Mode Selection
-
-You can explicitly choose container or local mode for Stage 2:
-
-```bash
-# Force container mode for Stage 2 templating
+# Always use the container
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --container-mode container
 
-# Force local mode (no container)
+# Always generate on the host
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --container-mode local
-
-# Or use --local shorthand
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --local
 ```
 
-### Output Files
+`--local` is the same as `--container-mode local`.
 
-Generated firmware appears in your datastore:
+In `auto` mode with both options available, the tool asks `Select mode [C/L]` at a terminal; pressing Enter picks the container. In scripts, set `CI`, `NO_INTERACTIVE` or `PCILEECH_AUTO_CONTAINER` to skip the prompt and use the container.
 
-```bash
-pcileech_datastore/
-├── device_context.json       # Stage 1: Collected device data
-├── msix_data.json            # Stage 1: MSI-X capability data
-└── output/
-    ├── pcileech_top.sv       # Top-level SystemVerilog module
-    ├── device_config.sv      # Device configuration module
-    ├── config_space_init.hex # Configuration space initialization
-    └── <board>/build_all.tcl # Stage 3 entry script (per-board directory)
-```
+Builds from an offline capture generate locally unless you pass `--container-mode container`. In the TUI, the `local_build` setting chooses; see the [TUI Guide](tui-readme.md).
 
-## Benefits
+## What the container can see
 
-### Clean Separation of Concerns
+The container gets no device access and no VFIO. It sees only:
 
-- **Stage 1**: Host handles all VFIO operations (requires kernel modules, hardware access)
-- **Stage 2**: Container handles pure templating (isolated, reproducible)
-- **Stage 3**: Host handles Vivado synthesis (requires local Xilinx tools)
+| Host path | In the container | Access |
+| --- | --- | --- |
+| The datastore (`--datastore`) | `/datastore` | Read-write. Read-only for offline captures. |
+| The output directory (`--output`, default `<datastore>/output`) | `/artifacts` | Read-write |
+| A donor template (`--donor-template`), if given | `/donor/template.json` | Read-only |
+| `/etc/machine-id`, for offline captures only | `/etc/machine-id` | Read-only |
 
-### No VFIO in Container
+With Podman, the container runs as your user ID, so generated files are owned by you on the host. With Docker, it runs as the invoking user and group.
 
-The 3-stage design eliminates:
-
-- VFIO permission issues inside containers
-- Kernel module compatibility problems
-- Device passthrough complexity
-- SELinux/AppArmor policy conflicts
-
-## Development Workflows
-
-### Firmware Generation
-
-If you're building firmware for your device:
-
-```bash
-# 1. Install (pip or from source)
-pip install pcileechfwgenerator
-
-# 2. Run build (3-stage pipeline)
-sudo python3 -m pcileechfwgenerator.pcileech_main build --bdf 0000:03:00.0 --board pcileech_35t325_x1
-
-# Output in ./pcileech_datastore/ directory
-```
-
-### Contributing to PCILeechFWGenerator
-
-If you're developing PCILeechFWGenerator itself:
-
-```bash
-# Clone with submodules for local development
-git clone --recurse-submodules https://github.com/VoltCyclone/PCILeechFWGenerator.git
-cd PCILeechFWGenerator
-
-# Install in development mode
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-
-# Run builds (uses 3-stage pipeline, preserves environment)
-sudo -E python3 pcileech.py build --bdf X --board Y
-```
-
-**Note**: Submodules are only needed for local development/testing. The container build clones voltcyclone-fpga during the image build process.
+The image is tagged `pcileech-fwgen`. A container run is stopped after one hour.
 
 ## Troubleshooting
 
-### Build System Can't Find Podman
+| Symptom | Fix |
+| --- | --- |
+| `The wheel does not bundle the container build context` | You installed with pip. Use `--container-mode local`, or clone a source checkout as shown above. |
+| `PCILEECH_SOURCE_DIR is set but does not point to a valid source checkout` | Point it at the top of a full clone, or unset it. |
+| `Container mode requested but no podman/docker available` | Install Podman, or use `--container-mode local`. |
+| Image build fails fetching `voltcyclone-fpga` | Check network access to GitHub, or use `--container-mode local`. |
+| Auto mode always runs locally | No usable checkout or runtime was found. Run from inside a clone made with `--recurse-submodules`. |
 
-**Symptom**: System says "Podman not available" but you have it installed.
-
-**Check**:
-
-```bash
-# Verify Podman is working
-podman version
-podman ps
-```
-
-**Fix**: If Podman is not detected, use `--local` to force local build mode.
-
-### Container Build Network Issues
-
-**Symptom**: Build fails with "git clone failed" or network errors.
-
-**Cause**: Container image build requires internet access to clone voltcyclone-fpga.
-
-**Fix**: Ensure network access during container image build. Once the image is built, Stage 2 runs offline.
-
-### Want Specific voltcyclone-fpga Version
-
-**For Advanced Users**: Modify the Containerfile before building the image:
-
-```dockerfile
-# Clone specific tag
-RUN git clone --depth 1 --branch v1.2.3 \
-    https://github.com/VoltCyclone/voltcyclone-fpga.git lib/voltcyclone-fpga
-
-# Or specific branch
-RUN git clone --depth 1 --branch dev \
-    https://github.com/VoltCyclone/voltcyclone-fpga.git lib/voltcyclone-fpga
-```
-
-### Offline/Air-Gapped Environments
-
-If you need to use the tool in an environment without internet access:
-
-1. **Pre-build the container image** on a machine with internet access
-2. **Export the image**: `podman save pcileech-fwgen -o pcileech-fwgen.tar`
-3. **Transfer** the .tar file to the air-gapped system
-4. **Import the image**: `podman load -i pcileech-fwgen.tar`
-
-After importing, the tool will use the cached container image for Stage 2 builds.
-
-### Build Issues
-
-For systems without internet access, use local mode:
-
-```bash
-# Force local build (no container)
-sudo python3 pcileech.py build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --local
-```
-
-Or manually build the container image with voltcyclone-fpga pre-populated:
-
-```bash
-# On internet-connected machine
-git clone https://github.com/VoltCyclone/voltcyclone-fpga.git
-
-# Modify Containerfile to copy instead of clone:
-# COPY voltcyclone-fpga ./lib/voltcyclone-fpga
-
-# Build image
-podman build -t pcileechfwgenerator:latest -f Containerfile .
-```
-
-## Technical Details
-
-### How Container Mode Works
-
-The unified CLI (`pcileech build`) runs these steps:
-
-1. Runs `run_host_collect()` - Stage 1 on host
-2. Runs `run_container_templating()` or `run_local_build()` - Stage 2
-3. Runs `run_host_vivado()` - Stage 3 on host (if configured)
-
-### Volume Mounts (Stage 2 Container)
-
-When running Stage 2 in a container:
-
-- Datastore: `./pcileech_datastore` → `/datastore`
-- Environment: `PCILEECH_HOST_CONTEXT_ONLY=1` (skips VFIO)
-- Environment: `DEVICE_CONTEXT_PATH=/datastore/device_context.json`
-- Environment: `MSIX_DATA_PATH=/datastore/msix_data.json`
-
-The container does NOT mount VFIO devices.
-
-### User Namespace Mapping
-
-To prevent permission issues with mounted volumes, the container runs with the same user ID as the host:
-
-- Podman preserves the user's UID and GID inside the container
-
-This ensures that files created inside the container have the correct ownership on the host, preventing "Permission denied" errors when writing to mounted volumes.
-
-## See Also
-
-- [Host-Container Pipeline](host-container-pipeline.md) - Detailed pipeline documentation
-- [Development Setup](development.md) - Full development environment setup
-- [Troubleshooting Guide](troubleshooting.md) - Common issues and solutions
-- [Template Architecture](template-architecture.md) - How the firmware generation system works
+For other problems, see [Troubleshooting](troubleshooting.md).
