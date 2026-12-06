@@ -166,13 +166,13 @@ See [Offline Captures](offline-captures.md) for the full rules.
 
 2. From a source checkout, run `./help_ticket.sh`. It writes `pcileech_ticket_<date>_<time>.txt` with your system, Python, VFIO and container details. It also includes your hostname and the full `lspci -nn` list, so review it before you share it.
 
-3. Optionally, turn on error reports. They are off by default. Add `--report-errors` to a command, and if the run fails it sends an anonymous report and prints a report ID you can quote. Device and vendor IDs, BDFs, serials, hostnames and usernames are scrubbed, and paths are reduced to their shape. To print the report instead of sending it, set `PCILEECH_TELEMETRY=preview`. The `pcileech-sudo` alias uses `sudo -E`, so the variable reaches root commands:
+3. Quote the error report ID. When a run fails, the tool sends an anonymous error report and prints a report ID you can quote when you ask for help. Reports are on by default. Device and vendor IDs, BDFs, serials, hostnames and usernames are scrubbed, and paths are reduced to their shape. For a failed Vivado build, the report also includes the step or build check that failed, the Vivado message IDs and the first few error messages, scrubbed the same way. To print the report instead of sending it, set `PCILEECH_TELEMETRY=preview`. The `pcileech-sudo` alias uses `sudo -E`, so the variable reaches root commands:
 
     ```bash
     PCILEECH_TELEMETRY=preview pcileech-sudo build --bdf <BDF> --board <board>
     ```
 
-    `DO_NOT_TRACK=1` always turns reporting off.
+    To turn reports off, add `--no-report-errors` to a command, or set `PCILEECH_TELEMETRY=0` or `DO_NOT_TRACK=1`. `DO_NOT_TRACK=1` always wins.
 
 4. Ask on [Discord](https://discord.gg/dwQfMNsb7W), or open an issue with the [issue chooser](https://github.com/VoltCyclone/PCILeechFWGenerator/issues/new/choose). Include the exact command, the full error output and your board. Don't post captures or donor dumps publicly: they hold your donor's real identity.
 
