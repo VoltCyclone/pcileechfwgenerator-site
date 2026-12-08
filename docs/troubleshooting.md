@@ -111,8 +111,11 @@ The container runs only Stage 2 (templating). Collection and Vivado always run o
         --vivado-path /tools/Xilinx/2025.1/Vivado
     ```
 
+**Vivado will not start: "a valid license was not found" (`[Common 17-3969]`)**
+: Vivado 2026.1 and newer need a license file, even on the free BASIC tier. Generate one and save it in `~/.Xilinx/`. Releases before 0.23.2 run Vivado as root and look in `/root/.Xilinx` instead. See [Vivado setup](vivado-setup.md#edition-and-license).
+
 **License errors for the PCIe IP**
-: WebPACK covers 7-series parts. UltraScale parts need a paid license. See [Vivado Setup](vivado-setup.md).
+: The free tier covers 7-series parts. UltraScale parts need a paid license. See [Vivado Setup](vivado-setup.md).
 
 **Vivado stops on a timing, clock coverage, DRC or CDC gate, or says Stage 2 inputs are missing or changed**
 : See [Build Gates](build-gates.md).

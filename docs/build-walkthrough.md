@@ -1,6 +1,6 @@
 # Build Walkthrough
 
-A full build, start to finish, with each stage explained. It runs on two boards so you can see where they differ: `pcileech_35t325_x1` (smaller FPGA) and `pcileech_75t484_x1` (more headroom). Both build on the free Vivado Standard edition.
+A full build, start to finish, with each stage explained. It runs on two boards so you can see where they differ: `pcileech_35t325_x1` (smaller FPGA) and `pcileech_75t484_x1` (more headroom). Both build on Vivado's free tier.
 
 The two boards differ only in the board name you pass. Everything else applies to both. Where it matters, the difference is called out as **35t** vs **75t**.
 
@@ -11,7 +11,7 @@ You should already have:
 - A Linux host with VT-d or AMD-Vi enabled in BIOS and IOMMU enabled in the kernel (`intel_iommu=on` or `amd_iommu=on` in the GRUB cmdline; reboot once after editing). See [Installation](installation.md).
 - A donor PCIe card. See the [donor cards guide](donor-cards-guide.md).
 - The PCILeech board, ready to program. Flashing comes last.
-- Vivado 2022.2 or newer, Standard edition, for Stage 3. See [Vivado setup](vivado-setup.md).
+- Vivado 2022.2 or newer, free tier, for Stage 3. From 2026.1 the free tier needs a license file. See [Vivado setup](vivado-setup.md).
 - Podman, if you want to run Stage 2 in a container (optional).
 
 This walkthrough uses the BDF `0000:03:00.0`. Substitute your donor's BDF from `lspci -Dnn`.
@@ -123,7 +123,7 @@ If Stage 3 fails, read `pcileech_datastore/output/error_report.txt` first; it is
 - `Vivado not found in PATH` means you need to source `settings64.sh` or pass `--vivado-path`.
 - A `[Place 30-640]` error means the FPGA is full. This is a 35t-only failure; move to 75t.
 - A timing, clock, DRC or CDC error means a build gate stopped the build before a bitstream was written.
-- A license error means you are on a paid-edition project. Reinstall Standard with 7-Series enabled.
+- A license error at launch (`[Common 17-3969]`) means Vivado 2026.1 or newer found no license file. See [Vivado setup](vivado-setup.md#edition-and-license).
 
 ## 5. Flash the bitstream
 

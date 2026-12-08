@@ -4,15 +4,31 @@ This covers running Vivado synthesis for PCILeech firmware: which edition to ins
 
 The generator does not pin a Vivado version. It shells out to whatever `vivado` it finds. The README states Vivado 2022.2 or newer. One case is stricter: a CaptainDMA 100T build that uses the requester startup guard requires Vivado 2026.1 (see [MSI-X and requester support](msix-and-requester.md)).
 
-## Edition: Standard or paid
+## Edition and license
 
-For every board this project supports except `pcileech_ac701`, the free **Vivado ML Standard** edition works. It needs no license file. The legacy "WebPACK" name was retired in 2022.x; modern Vivado has three tiers:
+AMD changed Vivado licensing in 2026.1. Which edition you need depends on the version you install.
 
-- **Standard edition:** free, no node-locked license. Covers the 7-series parts these boards use.
-- **Enterprise edition:** paid. Required for `pcileech_ac701`, whose `xc7a200t` part Standard does not cover.
-- **Vivado AI / Versal edition:** not relevant here.
+### Vivado 2026.1 and newer
 
-| Board | FPGA part | Edition |
+Vivado will not start without a license file, even on the free tier. Without one, every build stops at launch with `[Common 17-3969] Vivado Design Suite cannot be launched because a valid license was not found`.
+
+The free tier is now called **BASIC**. It covers every 7-series part, which includes every board this project supports. To get it:
+
+1. Sign in at <https://www.xilinx.com/getlicense> with your AMD account.
+2. On **Create New Licenses**, select the free Vivado BASIC license and click **Generate Node-Locked License**. It is locked to the MAC address of the machine that will run Vivado.
+3. Save the `.lic` file in `~/.Xilinx/` on that machine.
+
+Things to know about BASIC:
+
+- It expires after 12 months. Renewal is free.
+- It covers major releases only, such as 2026.1 or 2026.2, and not point releases such as 2026.1.1.
+- If one `.lic` file holds BASIC and another license, Vivado uses the first tier it finds. Keep BASIC in its own file.
+
+### Vivado 2025.2 and older
+
+The free **Vivado ML Standard** edition works for every supported board except `pcileech_ac701`. It needs no license file. ("WebPACK" is the old name for Standard.)
+
+| Board | FPGA part | Edition on 2025.2 and older |
 |---|---|---|
 | `pcileech_squirrel`, `pcileech_35t484_x1`, `pcileech_gbox`, `pcileech_netv2_35t` | `xc7a35tfgg484-2` | Standard (free) |
 | `pcileech_pciescreamer_xc7a35`, `pcileech_35t325_x1`, `pcileech_35t325_x4`, `pcileech_screamer_m2` | `xc7a35tcsg324-2` | Standard (free) |
@@ -20,22 +36,32 @@ For every board this project supports except `pcileech_ac701`, the free **Vivado
 | `pcileech_100t484_x1`, `pcileech_100t484_m2`, `pcileech_100t484_x4`, `pcileech_netv2_100t` | `xc7a100tfgg484-1` | Standard (free) |
 | `pcileech_ac701` | `xc7a200tfbg676-2` | Enterprise (paid) |
 
-To keep costs down, stay on any of the 35t, 75t or 100t boards. `pcileech_75t484_x1` and `pcileech_35t325_x4` are the two recommended defaults.
+To avoid paying for a license on 2025.2 and older, use a 35t, 75t or 100t board. `pcileech_75t484_x1` and `pcileech_35t325_x4` are the two recommended defaults.
+
+### Licenses when running as root
+
+The tool runs as root through `sudo`, so Vivado runs as root too. On Ubuntu 25.10 and newer, `sudo` drops your environment even with `-E`, so Vivado looks in `/root/.Xilinx` instead of your own `~/.Xilinx`.
+
+- **PCILeechFWGenerator 0.23.2 and newer:** if neither `XILINXD_LICENSE_FILE` nor `LM_LICENSE_FILE` is set, the tool points Vivado at the `~/.Xilinx` folder of the user who ran `sudo`. A license saved there just works.
+- **Older releases:** copy the license into root's folder with `sudo mkdir -p /root/.Xilinx && sudo cp ~/.Xilinx/*.lic /root/.Xilinx/`, or upgrade.
+
+The node-locked license is tied to the machine, not the user, so root can use the same file.
 
 ## Version
 
 Stage 3 builds the project from the generated `build_all.tcl`, not from a board's own project scripts, so board flow strings do not matter. Use Vivado 2022.2 or newer. Older versions can fail to open the generated PCIe IP.
 
-The exception is the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1.
+The exception is the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1, so it also needs a BASIC license.
 
-Install the latest Standard edition your host can spare the disk for (about 70 GB after a 7-series install).
+If you don't want to manage a license file, 2025.2 is the last release that runs without one. Otherwise, install 2026.1 or newer and generate a BASIC license. Either way, a 7-series-only install takes about 70 GB.
 
 ## Install on Linux
 
 ```bash
 # 1. Download the Xilinx Unified Installer (Linux) from
 #    https://www.xilinx.com/support/download.html
-#    Pick the latest Vivado ML Standard Edition for Linux.
+#    For 2025.2 and older, pick Vivado ML Standard Edition.
+#    For 2026.1 and newer, also generate a BASIC license (see above).
 
 # 2. Run it
 chmod +x Xilinx_Unified_2025.1_*_Lin64.bin
@@ -103,7 +129,8 @@ When a build fails, read `pcileech_datastore/output/error_report.txt` first. It 
 
 | Vivado error | Means | Common cause | Fix |
 |---|---|---|---|
-| `[Common 17-349]` | License problem | Synthesizing a part the installed edition does not cover. | Check the board's part against the edition table above. Reinstall Standard with 7-Series enabled. |
+| `[Common 17-3969]` | Vivado will not start: no license | Vivado 2026.1 or newer with no license file it can see. | Generate a free BASIC license and save it in `~/.Xilinx/`. If it is already there, see [Licenses when running as root](#licenses-when-running-as-root). |
+| `[Common 17-349]` | License problem | Synthesizing a part the installed edition or license does not cover. | Check the board's part against [Edition and license](#edition-and-license). |
 | `[Synth 8-6859]` | Multi-driven net | Often a stale `device_context.json`. | Delete `pcileech_datastore/` and rerun Stage 1. |
 | `[Timing 38-282]` | Timing not met | PCIe clock constraints or pipeline depth. Routed timing must pass before a bitstream is written. | Rerun, or move to a larger board. |
 | `[Place 30-640]` | Cannot fit | FPGA too small, most often on 35t boards. | Move to `pcileech_75t484_x1` or `pcileech_100t484_x1`. |
