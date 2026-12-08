@@ -102,7 +102,7 @@ Without flags it only reports. `--fix` writes the suggested commands to a script
 
 Vivado is only needed for Stage 3, which turns the generated files into a bitstream. You can generate all SystemVerilog, COE and TCL files without it by passing `--templates-only`.
 
-The free Vivado ML Standard edition covers every supported board except `pcileech_ac701`. Install it, make `vivado` discoverable, then point builds at it. See [Vivado setup](vivado-setup.md) for the edition and version details and how the tool locates Vivado.
+Vivado's free tier covers the supported boards. From Vivado 2026.1 that tier needs a free license file; 2025.2 and older run without one. Install Vivado, make `vivado` discoverable, then point builds at it. See [Vivado setup](vivado-setup.md) for the edition and version details and how the tool locates Vivado.
 
 ## Optional: container mode
 
