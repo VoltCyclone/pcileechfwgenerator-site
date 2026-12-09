@@ -49,7 +49,7 @@ Posted writes, messages and the board's own completion responses pass through un
     - Gen1 x1, 64-bit interface, 62.5 MHz user clock, endpoint port type;
     - the SHA-256 of each pinned controller source file.
 
-  If any check fails, Vivado stops with an `Unqualified requester ...` error. Do not edit the board's requester or startup controller sources for a build that uses the guard.
+  If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. Do not edit the board's requester or startup controller sources for a build that uses the guard.
 - **Host software:** the host must run LeechCore 2.23 or newer. See [Host software](#host-software).
 
 ## FT601 PHY (CaptainDMA 100T)
