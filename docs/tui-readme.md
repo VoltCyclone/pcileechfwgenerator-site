@@ -25,7 +25,7 @@ The TUI runs on Linux only. Without root it still starts, but the device checks 
 ## Run a build
 
 1. Select the donor in the device list. Press `Ctrl+D` to see its details.
-2. Press `Ctrl+C` or click **Configure**, and set `board_type` to your board's `--board` name. See [Supported Boards and Devices](supported-devices.md) for the list.
+2. Press `Ctrl+C` or click **Configure**, and pick your board in `board_type`. From 0.24.2 the list shows product names and includes every board the CLI accepts. See [Supported Boards and Devices](supported-devices.md) for the list.
 3. Choose local or container generation (see the next section).
 4. Click **Start Build** or press `Ctrl+S`.
 

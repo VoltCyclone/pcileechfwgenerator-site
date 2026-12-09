@@ -60,4 +60,4 @@ bind on the target. There is no flag to disable it.
 
 ## Vivado version
 
-The generator does not pin a Vivado version for ordinary builds. The README states Vivado 2022.2 or newer. The one exception is a build that uses the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
+The generator does not pin a Vivado version for ordinary builds. Vivado 2022.2 or newer works. The one exception is a build that uses the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
