@@ -62,7 +62,7 @@ Captures from older releases, incomplete captures (for example after an interrup
 Collection never overwrites an existing capture, so collect into a new directory:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 \
     --datastore ./captures/donor-new --host-collect-only
 ```
 

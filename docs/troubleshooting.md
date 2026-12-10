@@ -88,6 +88,9 @@ It checks the platform, IOMMU support, kernel parameters, VFIO modules, the vfio
 
     A pip install bundles the board files. If a pip install can't find boards, reinstall into a clean venv. Check the board name against [Supported Devices](supported-devices.md).
 
+**`Board <name> cannot produce a bitstream yet`**
+: From 0.24.4, a full build needs a board whose clock-domain crossings are qualified. Without that, Vivado would fail at the CDC gate after a full run. Full builds support the CaptainDMA 75T (`pcileech_75t484_x1`, from 0.24.5) and the CaptainDMA 100T (`pcileech_100t484_x1`). For any other board, the build stops at startup, before Vivado runs. Add `--templates-only` to generate that board's RTL without Vivado.
+
 ## Container
 
 The container runs only Stage 2 (templating). Collection and Vivado always run on the host. See [Container Builds](container-builds.md).
@@ -107,7 +110,7 @@ The container runs only Stage 2 (templating). Collection and Vivado always run o
 : `sudo` resets `PATH`, so sourcing Vivado's settings script in your shell doesn't help. Install Vivado under `/tools/Xilinx/<version>/Vivado`, where the tool looks by default, or pass the path:
 
     ```bash
-    pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
+    pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 \
         --vivado-path /tools/Xilinx/2025.1/Vivado
     ```
 

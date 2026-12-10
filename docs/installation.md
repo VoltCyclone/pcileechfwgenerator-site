@@ -41,7 +41,7 @@ After this, `pcileech-sudo` runs any command that needs root:
 
 ```bash
 pcileech-sudo tui
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1
 ```
 
 Use plain `pcileech` for commands that do not touch hardware, such as `pcileech version`.

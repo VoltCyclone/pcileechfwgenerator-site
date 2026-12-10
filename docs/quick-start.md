@@ -22,16 +22,16 @@ pcileech-sudo check --device 0000:03:00.0 --fix --interactive
 
 ## 3. Build
 
-The simplest build is one command. Choose the board that matches your FPGA:
+The simplest build is one command. Choose the board that matches your FPGA. Full builds support the CaptainDMA 75T (`pcileech_75t484_x1`) and 100T (`pcileech_100t484_x1`). Other boards stop at startup; use `--templates-only` for them.
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1
 ```
 
 This runs all three stages: it collects donor data over VFIO, generates the firmware sources, then synthesizes a bitstream with Vivado. If Vivado is not installed, stop after generation:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --templates-only
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --templates-only
 ```
 
 To use the guided interface instead of the command line:
@@ -60,7 +60,7 @@ The bitstream, once Stage 3 finishes, is in `pcileech_datastore/output/<board>/o
 Flashing uses the λConcept `usbloader` tool, which must be installed. Point the `flash` command at the `.bit` file; it lists the connected USB programmers and asks you to pick one:
 
 ```bash
-pcileech-sudo flash pcileech_datastore/output/pcileech_35t325_x1/output/<top>.bit
+pcileech-sudo flash pcileech_datastore/output/pcileech_75t484_x1/output/<top>.bit
 ```
 
 Power-cycle the board after flashing.
@@ -83,13 +83,13 @@ Run `pcileech build --help` for the full list.
 Run Stage 1 on its own to capture the donor, then disconnect it:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --host-collect-only
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --host-collect-only
 ```
 
 Later, build from the saved data in the same datastore. If the donor is still at that address it must match the capture; if it is absent the build becomes an unverified offline build and asks you to accept the risk:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --datastore pcileech_datastore
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --datastore pcileech_datastore
 ```
 
 The `capture collect`, `capture validate` and `capture import` subcommands, and `build --from-capture DIR`, cover the full offline flow. See [Offline captures](offline-captures.md).

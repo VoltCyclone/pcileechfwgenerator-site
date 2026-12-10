@@ -1,8 +1,8 @@
 # Build Walkthrough
 
-A full build, start to finish, with each stage explained. It runs on two boards so you can see where they differ: `pcileech_35t325_x1` (smaller FPGA) and `pcileech_75t484_x1` (more headroom). Both build on Vivado's free tier.
+A full build, start to finish, with each stage explained. It uses the CaptainDMA 75T (`pcileech_75t484_x1`). The CaptainDMA 100T (`pcileech_100t484_x1`) builds the same design on a larger FPGA. These are the two boards that full builds support. Other boards stop at startup; use `--templates-only` for them. Both build on Vivado's free tier.
 
-The two boards differ only in the board name you pass. Everything else applies to both. Where it matters, the difference is called out as **35t** vs **75t**.
+For the 100T, only the board name you pass changes.
 
 ## Before you start
 
@@ -11,7 +11,7 @@ You should already have:
 - A Linux host with VT-d or AMD-Vi enabled in BIOS and IOMMU enabled in the kernel (`intel_iommu=on` or `amd_iommu=on` in the GRUB cmdline; reboot once after editing). See [Installation](installation.md).
 - A donor PCIe card. See the [donor cards guide](donor-cards-guide.md).
 - The PCILeech board, ready to program. Flashing comes last.
-- Vivado 2022.2 or newer, free tier, for Stage 3. From 2026.1 the free tier needs a license file. See [Vivado setup](vivado-setup.md).
+- Vivado 2022.2 or newer, free tier, for Stage 3. From 2026.1 the free tier needs a license file. Some donors need Vivado 2026.1 for the [requester startup guard](msix-and-requester.md). See [Vivado setup](vivado-setup.md).
 - Podman, if you want to run Stage 2 in a container (optional).
 
 This walkthrough uses the BDF `0000:03:00.0`. Substitute your donor's BDF from `lspci -Dnn`.
@@ -53,12 +53,6 @@ Common stoppers:
 This is the only stage that touches real hardware. It runs on the host as root.
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --host-collect-only
-```
-
-For **75t**, only the board name changes:
-
-```bash
 pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --host-collect-only
 ```
 
@@ -86,7 +80,7 @@ This stage turns the Stage 1 JSON into SystemVerilog, hex and TCL. It needs neit
 In a container:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --container-mode container
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --container-mode container
 ```
 
 The container image is built on first use from a git checkout. A pip install has no container build context; in that case use local mode. See [Container builds](container-builds.md).
@@ -94,7 +88,7 @@ The container image is built on first use from a git checkout. A pip install has
 Locally:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --local
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --local
 ```
 
 Either way, generated sources land in `pcileech_datastore/output/`, including `build_all.tcl`, the only Stage 3 entry script.
@@ -109,19 +103,19 @@ If Stage 2 fails:
 Vivado runs unattended in batch mode and writes a bitstream, but only after the build gates pass.
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --vivado-jobs 8
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --vivado-jobs 8
 ```
 
-For **75t**, swap the board name. Raise `--vivado-jobs` up to your physical core count to speed synthesis.
+Raise `--vivado-jobs` up to your physical core count to speed synthesis.
 
 Stage 3 runs only through the generated `build_all.tcl`. It runs synthesis, then implementation, then the [build gates](build-gates.md): routed timing, clock coverage, DRC and CDC checks. A bitstream is written only if every gate passes. It is then copied to `pcileech_datastore/output/<board>/output/`.
 
-Expect roughly 8 to 15 minutes for 35t and 15 to 25 minutes for 75t on a recent 8-core desktop.
+Expect roughly 15 to 25 minutes on a recent 8-core desktop.
 
 If Stage 3 fails, read `pcileech_datastore/output/error_report.txt` first; it is the parsed summary. See [Vivado setup](vivado-setup.md#common-errors-and-what-they-mean) for the common errors. Quick triage:
 
 - `Vivado not found in PATH` means you need to source `settings64.sh` or pass `--vivado-path`.
-- A `[Place 30-640]` error means the FPGA is full. This is a 35t-only failure; move to 75t.
+- A `[Place 30-640]` error means the FPGA is full. Move from the 75T to the 100T.
 - A timing, clock, DRC or CDC error means a build gate stopped the build before a bitstream was written.
 - A license error at launch (`[Common 17-3969]`) means Vivado 2026.1 or newer found no license file. See [Vivado setup](vivado-setup.md#edition-and-license).
 
@@ -130,10 +124,10 @@ If Stage 3 fails, read `pcileech_datastore/output/error_report.txt` first; it is
 Flashing uses the λConcept `usbloader` tool, which must be installed and on your PATH. Point `flash` at the `.bit` file. It lists the connected USB programmers and asks you to pick one, then flashes with `usbloader`.
 
 ```bash
-pcileech-sudo flash pcileech_datastore/output/pcileech_35t325_x1/output/<top>.bit
+pcileech-sudo flash pcileech_datastore/output/pcileech_75t484_x1/output/<top>.bit
 ```
 
-For 75t, use that board's output path. Power-cycle the board after flashing for the new firmware to take effect.
+For the 100T, use that board's output path. Power-cycle the board after flashing for the new firmware to take effect.
 
 If no programmer is listed, check that the board's USB cable is in the JTAG port (not a separate UART port) and that no other tool is holding the device open.
 

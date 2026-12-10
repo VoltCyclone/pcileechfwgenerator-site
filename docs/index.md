@@ -20,7 +20,7 @@ See [How a build works](host-container-pipeline.md) and [Build gates](build-gate
 - Linux with VFIO and IOMMU enabled (Ubuntu 22.04+ or Debian 12+). macOS, Windows and WSL2 are not supported.
 - Python 3.11 or newer.
 - A donor PCIe card. An inexpensive NIC, sound or capture card works.
-- A PCILeech FPGA board, such as `pcileech_35t325_x1`, `pcileech_75t484_x1` or `pcileech_100t484_x1`.
+- A PCILeech FPGA board. Full builds support `pcileech_75t484_x1` and `pcileech_100t484_x1`; other boards generate RTL with `--templates-only`.
 - Xilinx Vivado 2022.2 or newer to build bitstreams. Vivado's free tier covers the supported boards; from 2026.1 it needs a free license file (see [Vivado setup](vivado-setup.md)).
 - Optional: Podman, to run the generate stage in a container.
 
