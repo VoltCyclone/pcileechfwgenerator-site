@@ -28,7 +28,7 @@ Notes:
 
 - `pcileech_100t484_m2` builds the same project as `pcileech_100t484_x1`.
 - All boards are Artix-7 parts, which the free edition of Vivado supports. See [Vivado Setup](vivado-setup.md).
-- Requester tracking is available on the CaptainDMA 100T only. See [MSI-X and Requester Support](msix-and-requester.md) for per-board feature coverage.
+- Requester tracking is available on the CaptainDMA 100T and 75T. See [MSI-X and Requester Support](msix-and-requester.md) for per-board feature coverage.
 - The TUI doesn't offer `pcileech_enigma_x1`, `pcileech_squirrel` or `pcileech_pciescreamer_xc7a35` yet. Build those boards from the command line.
 
 If you pass an unknown name, the build stops with `Unknown board` and lists the valid options.

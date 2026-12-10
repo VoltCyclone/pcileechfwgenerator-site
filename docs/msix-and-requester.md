@@ -17,7 +17,7 @@ If the donor has an MSI-X capability, the firmware serves the donor's own MSI-X 
 - **No interrupts are generated.** Nothing in the generated design raises an interrupt event, so the MSI-X controller never sends a message on its own. The table, PBA and mask registers behave as the donor's do, but the firmware does not produce interrupts.
 - **Unexplained registers are not emulated.** The firmware reproduces register behavior that the capture can explain. Registers the capture cannot explain are not emulated.
 - **Read-only default.** A served BAR with no learned register model is read-only. `--writable-bar-fallback` replaces that with generic writable RAM that aliases every 4 KiB. That is not donor behavior.
-- **Board coverage.** The reset and CDC fixes that go with this work are on CaptainDMA 75T x1, EnigmaX1, PCIeSquirrel, ScreamerM2, GBOX, ZDMA 100T and ac701. They are not ported to CaptainDMA 35T, NeTV2, acorn_ft2232h, pciescreamer or sp605.
+- **Board coverage.** The reset and CDC fixes that go with this work are on CaptainDMA 100T, CaptainDMA 75T x1, EnigmaX1, PCIeSquirrel, ScreamerM2, GBOX, ZDMA 100T and ac701. They are not ported to CaptainDMA 35T, NeTV2, acorn_ft2232h, pciescreamer or sp605.
 
 ## Requester tracking
 
@@ -40,21 +40,25 @@ Posted writes, messages and the board's own completion responses pass through un
 
 ### Requirements
 
-- **Board:** CaptainDMA 100T (`pcileech_100t484_x1`) only. The requester sources ship with that board project.
+- **Board:** CaptainDMA 100T (`pcileech_100t484_x1`) and CaptainDMA 75T (`pcileech_75t484_x1`). The requester sources ship with those board projects. The 75T is the same chip and pinout as the 100T and builds the same design.
 - **Donor data:** the capture must include the donor's Extended Tag Field Supported bit. A capture without it fails the build.
 - **Startup guard.** When the donor reports completion timeout ranges A to D, Completion Timeout Disable supported and no Extended Tag support, the build adds a guard that is pinned to the shipped board controller sources. The guard checks:
     - Vivado 2026.1;
     - the Xilinx 7-series PCIe IP `pcie_7x` version 3.3;
-    - part `xc7a100tfgg484-1` and top module `pcileech_100t484_x1_top`;
+    - the board's part and top module: `xc7a100tfgg484-1` and `pcileech_100t484_x1_top` on the 100T, `xc7a75tfgg484-2` and `pcileech_75t484_x1_top` on the 75T;
     - Gen1 x1, 64-bit interface, 62.5 MHz user clock, endpoint port type;
     - the SHA-256 of each pinned controller source file.
 
   If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. Do not edit the board's requester or startup controller sources for a build that uses the guard.
 - **Host software:** the host must run LeechCore 2.23 or newer. See [Host software](#host-software).
 
-## FT601 PHY (CaptainDMA 100T)
+## FT601 PHY (CaptainDMA 100T and 75T)
 
-The CaptainDMA 100T builds an MMCM-clocked FT601 PHY by default. `--ft601-legacy-phy` selects the older PHY instead. The option is accepted only for boards that have the MMCM PHY, which today is the CaptainDMA 100T. Other boards fail with an error that names the missing source file.
+The CaptainDMA 100T and 75T build an MMCM-clocked FT601 PHY by default. `--ft601-legacy-phy` selects the older PHY instead. The option is accepted only for boards that have the MMCM PHY, which today are the CaptainDMA 100T and 75T. Other boards fail with an error that names the missing source file.
+
+## CaptainDMA 75T link speed
+
+The CaptainDMA 75T links at Gen1 (2.5 GT/s), like the 100T. Earlier releases built it for Gen2. The startup guard and the board's timing and CDC checks were qualified at Gen1.
 
 ## Packet-safe FIFOs and reset
 

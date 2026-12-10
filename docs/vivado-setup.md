@@ -2,7 +2,7 @@
 
 This covers running Vivado synthesis for PCILeech firmware: which edition to install, which version to use, how the tool finds Vivado, and the common synthesis errors.
 
-The generator does not pin a Vivado version. It shells out to whatever `vivado` it finds. Vivado 2022.2 or newer works. One case is stricter: a CaptainDMA 100T build that uses the requester startup guard requires Vivado 2026.1 (see [MSI-X and requester support](msix-and-requester.md)).
+The generator does not pin a Vivado version. It shells out to whatever `vivado` it finds. Vivado 2022.2 or newer works. One case is stricter: a CaptainDMA 100T or 75T build that uses the requester startup guard requires Vivado 2026.1 (see [MSI-X and requester support](msix-and-requester.md)).
 
 ## Edition and license
 
@@ -51,7 +51,7 @@ The node-locked license is tied to the machine, not the user, so root can use th
 
 Stage 3 builds the project from the generated `build_all.tcl`, not from a board's own project scripts, so board flow strings do not matter. Use Vivado 2022.2 or newer. Older versions can fail to open the generated PCIe IP.
 
-The exception is the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1, so it also needs a BASIC license.
+The exception is the requester startup guard on the CaptainDMA 100T and 75T, which requires Vivado 2026.1, so it also needs a BASIC license.
 
 If you don't want to manage a license file, 2025.2 is the last release that runs without one. Otherwise, install 2026.1 or newer and generate a BASIC license. Either way, a 7-series-only install takes about 70 GB.
 
@@ -146,7 +146,7 @@ The generated `build_all.tcl` also raises its own errors, which are not Vivado e
 - `Synthesis failed`: synthesis did not reach 100%. Look for the first `ERROR:` above it in the log.
 - `Post-route physical optimization failed`: the post-route checkpoint did not complete. Usually timing or routing.
 - `Bitstream generation failed`: implementation ran but bitstream writing did not reach 100%.
-- `Unqualified requester Vivado version <version>`: this donor needs the CaptainDMA 100T startup guard, which only runs on Vivado 2026.1. Build with 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
+- `Unqualified requester Vivado version <version>`: this donor needs the CaptainDMA 100T or 75T startup guard, which only runs on Vivado 2026.1. Build with 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
 - `Bitstream not found at ...`: the `.bit` was not where Vivado reported it, often a permissions issue in `pcileech_datastore/output/`.
 
 ## "Vivado not found"
