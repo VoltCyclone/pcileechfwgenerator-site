@@ -26,13 +26,13 @@ If any of these is missing, `--container-mode auto` falls back to local generati
 
 ```bash
 # Ask at a terminal, or fall back to local if no container is usable (default)
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1
 
 # Always use the container
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --container-mode container
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --container-mode container
 
 # Always generate on the host
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --container-mode local
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --container-mode local
 ```
 
 `--local` is the same as `--container-mode local`.

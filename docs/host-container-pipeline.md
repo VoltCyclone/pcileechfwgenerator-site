@@ -53,13 +53,13 @@ Use `--output` to put generated files somewhere other than `<datastore>/output`.
 Collect only, then stop:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --host-collect-only
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --host-collect-only
 ```
 
 Generate from that capture without running Vivado:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 --templates-only
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 --templates-only
 ```
 
 Generate and synthesize from that capture by running the same command without `--templates-only`. There is no option to run only Stage 3; a rebuild always regenerates first.

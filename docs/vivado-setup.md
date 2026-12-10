@@ -93,7 +93,7 @@ The runner looks for `vivado` in this order:
 You can bypass discovery with `--vivado-path`, pointing at the directory that contains `bin/vivado`:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1 \
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 \
     --vivado-path /tools/Xilinx/2025.1/Vivado
 ```
 
@@ -111,7 +111,7 @@ Vivado runs on Windows, but the PCILeech host pipeline (VFIO) does not, and WSL2
 The full pipeline runs Stage 3 automatically:
 
 ```bash
-pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_35t325_x1
+pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1
 ```
 
 Vivado flags:
