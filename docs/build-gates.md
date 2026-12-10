@@ -42,7 +42,7 @@ The reports (`timing_summary.rpt`, `clocks.rpt`, `cdc.rpt`, `drc.rpt`, `check_ti
 
 Typical causes are listed in [Vivado Setup](vivado-setup.md#common-errors-and-what-they-mean).
 
-Timing margin depends on placement. If you change the RTL for the 100T, rerun the build with several implementation directives and check the margin on each internal clock.
+Timing margin depends on placement. If you change the RTL for the 100T or 75T, rerun the build with several implementation directives and check the margin on each internal clock.
 
 ## After the build
 
@@ -60,4 +60,4 @@ bind on the target. There is no flag to disable it.
 
 ## Vivado version
 
-The generator does not pin a Vivado version for ordinary builds. Vivado 2022.2 or newer works. The one exception is a build that uses the requester startup guard on the CaptainDMA 100T, which requires Vivado 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
+The generator does not pin a Vivado version for ordinary builds. Vivado 2022.2 or newer works. The one exception is a build that uses the requester startup guard on the CaptainDMA 100T or 75T, which requires Vivado 2026.1. See [MSI-X and Requester Support](msix-and-requester.md#requirements).
