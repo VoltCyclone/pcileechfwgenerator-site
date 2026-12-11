@@ -38,11 +38,11 @@ The reports (`timing_summary.rpt`, `clocks.rpt`, `cdc.rpt`, `drc.rpt`, `check_ti
 
 1. Read `error_report.txt` in your output folder (`pcileech_datastore/output/` by default). It is the parsed summary. The full Vivado log is `vivado_build.log` in the same folder.
 2. Open the matching file in the board directory's `reports/` folder.
-3. Fix the cause and rerun. `build_all.tcl` is regenerated on every build and checked against the manifest, so edits to it do not carry over.
+3. Check what you control: the board (`--board` must match your hardware), the Vivado version and license, and the capture.
+4. Don't edit `build_all.tcl`, the generated firmware or the installed package to get past a gate. They are regenerated on every build and checked against the manifest, and a bitstream that skips a gate may not work on the target.
+5. If the cause isn't something you control, ask on [Discord](https://discord.gg/dwQfMNsb7W) and attach `error_report.txt`. Include your board.
 
 Typical causes are listed in [Vivado Setup](vivado-setup.md#common-errors-and-what-they-mean).
-
-Timing margin depends on placement. If you change the RTL for the 100T or 75T, rerun the build with several implementation directives and check the margin on each internal clock.
 
 ## After the build
 

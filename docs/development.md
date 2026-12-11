@@ -23,6 +23,10 @@ make test
 
 This runs the full suite with coverage. Run `make help` to see the other targets.
 
+## Changing board RTL
+
+Timing margin depends on placement. If you change the RTL for the CaptainDMA 100T or 75T, rerun the build with several implementation directives and check the margin on each internal clock. Board changes land in `VoltCyclone/voltcyclone-fpga` first.
+
 ## Everything else
 
 Code style, commit messages, pull requests and where board changes belong are covered in [CONTRIBUTING.md](https://github.com/VoltCyclone/PCILeechFWGenerator/blob/main/CONTRIBUTING.md).

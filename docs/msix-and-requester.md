@@ -50,6 +50,13 @@ Posted writes, messages and the board's own completion responses pass through un
     - the SHA-256 of each pinned controller source file.
 
   If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. Do not edit the board's requester or startup controller sources for a build that uses the guard.
+
+  Two more checks compare the PCIe IP against the donor:
+
+    - `Requester capability readback disagrees with donor` stops Vivado when the IP's Completion Timeout Disable or Extended Tag setting can't be made to match the donor. From 0.24.8 the message names the setting and both values, for example `Completion Timeout Disable Supported is 0 in the IP, 1 in the donor`.
+    - `Unqualified requester capability state transition` stops the build after Vivado finishes, when the build changed a capability without the startup qualification. An unmodified build stops at the first check instead, so this one usually means the build files were edited.
+
+  Neither is fixed by editing the build. Ask on [Discord](https://discord.gg/dwQfMNsb7W) with `error_report.txt` and your board.
 - **Host software:** the host must run LeechCore 2.23 or newer. See [Host software](#host-software).
 
 ## FT601 PHY (CaptainDMA 100T and 75T)
