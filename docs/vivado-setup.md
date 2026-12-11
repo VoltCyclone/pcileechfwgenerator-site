@@ -99,7 +99,7 @@ pcileech-sudo build --bdf 0000:03:00.0 --board pcileech_75t484_x1 \
 
 ## Other platforms
 
-Vivado runs on Windows, but the PCILeech host pipeline (VFIO) does not, and WSL2 does not expose VFIO. Xilinx does not ship Vivado for macOS. On either, run the generator on a Linux host; if you must, run Vivado on a separate Linux box and copy the generated artifacts across.
+Vivado runs on Windows, but the PCILeech host pipeline (VFIO) does not, and WSL2 does not expose VFIO. Xilinx does not ship Vivado for macOS. On either, run the whole pipeline, Vivado included, on a Linux host.
 
 ## Disk and RAM
 
@@ -158,7 +158,7 @@ Two distinct messages:
 
 ## "Container detected"
 
-The Stage 2 container has no Vivado. Stage 3 always runs on the host. If the build tries to launch Vivado inside the container, it exports a script to run on the host instead. Run the whole pipeline with `--container-mode local`, or run the exported `build_all.tcl` on the host.
+The Stage 2 container has no Vivado. Stage 3 always runs on the host. If the build tries to launch Vivado inside the container, it exports a script to run on the host instead. Run the whole pipeline with `--container-mode local`, or run the exported `run_vivado_on_host.sh` on the host. That script checks the build inputs before Vivado starts and checks the result afterwards. Running `build_all.tcl` yourself skips both checks.
 
 ## Where to look when it fails
 
