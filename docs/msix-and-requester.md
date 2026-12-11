@@ -57,6 +57,7 @@ Posted writes, messages and the board's own completion responses pass through un
     - `Unqualified requester capability state transition` stops the build after Vivado finishes, when the build changed a capability without the startup qualification. An unmodified build stops at the first check instead, so this one usually means the build files were edited.
 
   Neither is fixed by editing the build. Ask on [Discord](https://discord.gg/dwQfMNsb7W) with `error_report.txt` and your board.
+- **Settings the board can't copy:** the 7-series PCIe IP can't advertise completion-timeout ranges of "none" (0000b) or a reserved encoding, and it advertises Completion Timeout Disable only through the qualified startup path above. For any other donor, the board keeps its own default for that setting: Range B on the 75T and 100T, or Disable not supported. From 0.24.9 the build continues and logs the difference. Before that, a donor with no ranges stopped Stage 2 with a validation error, and an unqualified donor with Disable stopped Vivado at the readback check. Host drivers don't read these bits, so the only effect is a small fingerprint difference. To refuse the build instead, pass `--strict-cpl-timeout-fidelity`.
 - **Host software:** the host must run LeechCore 2.23 or newer. See [Host software](#host-software).
 
 ## FT601 PHY (CaptainDMA 100T and 75T)
