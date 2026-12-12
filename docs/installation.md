@@ -114,6 +114,20 @@ sudo apt install podman
 
 The image is built on first use from a git checkout. A pip install has no container build context, so container mode needs a source checkout or `PCILEECH_SOURCE_DIR` pointing at one; otherwise use `--container-mode local`. See [Container builds](container-builds.md).
 
+## Keep it up to date
+
+From v0.24.10, the tool tells you when a newer release is on PyPI and prints the upgrade command for your install. For the venv above, that is:
+
+```bash
+~/.pcileech-venv/bin/python3 -m pip install --upgrade "pcileechfwgenerator[tui]"
+```
+
+`pcileech version` checks PyPI right away and says whether you are up to date. Other commands show a notice at startup, using a result saved from an earlier run, and refresh that result in the background at most once a day. If a build, capture, flash or check fails, the tool reminds you of the newer release, because the error may already be fixed.
+
+The startup notice only appears in a terminal. When a command fails, the reminder is also written to piped logs. The saved result lives in `~/.cache/pcileechfwgenerator/`, or under `$XDG_CACHE_HOME` if you set it.
+
+To turn the checks off, pass `--skip-version-check`, set `PCILEECH_DISABLE_UPDATE_CHECK` to any value, or set `DO_NOT_TRACK=1`. They are also off when `CI` is set or the tool runs in a container.
+
 ## Install from source
 
 A source checkout needs the board submodule. Cloning without `--recurse-submodules` is the most common cause of "no boards available"; fix it with `git submodule update --init --recursive`.
