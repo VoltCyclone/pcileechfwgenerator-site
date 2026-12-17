@@ -11,7 +11,7 @@ You should already have:
 - A Linux host with VT-d or AMD-Vi enabled in BIOS and IOMMU enabled in the kernel (`intel_iommu=on` or `amd_iommu=on` in the GRUB cmdline; reboot once after editing). See [Installation](installation.md).
 - A donor PCIe card. See the [donor cards guide](donor-cards-guide.md).
 - The PCILeech board, ready to program. Flashing comes last.
-- Vivado 2022.2 or newer, free tier, for Stage 3. From 2026.1 the free tier needs a license file. Some donors need Vivado 2026.1 for the [requester startup guard](msix-and-requester.md). See [Vivado setup](vivado-setup.md).
+- Vivado 2022.2 or newer, free tier, for Stage 3. From 2026.1 the free tier needs a license file. Some donors need Vivado 2026.1 or newer for the [requester startup guard](msix-and-requester.md). See [Vivado setup](vivado-setup.md).
 - Podman, if you want to run Stage 2 in a container (optional).
 
 This walkthrough uses the BDF `0000:03:00.0`. Substitute your donor's BDF from `lspci -Dnn`.

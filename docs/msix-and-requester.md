@@ -43,13 +43,13 @@ Posted writes, messages and the board's own completion responses pass through un
 - **Board:** CaptainDMA 100T (`pcileech_100t484_x1`) and CaptainDMA 75T (`pcileech_75t484_x1`). The requester sources ship with those board projects. The 75T is the same chip and pinout as the 100T and builds the same design.
 - **Donor data:** the capture must include the donor's Extended Tag Field Supported bit. A capture without it fails the build.
 - **Startup guard.** When the donor reports completion timeout ranges A to D, Completion Timeout Disable supported and no Extended Tag support, the build adds a guard that is pinned to the shipped board controller sources. The guard checks:
-    - Vivado 2026.1;
-    - the Xilinx 7-series PCIe IP `pcie_7x` version 3.3;
+    - Vivado 2026.1 or newer (releases up to 0.24.11 accept 2026.1 only);
+    - the Xilinx 7-series PCIe IP `pcie_7x` version 3.3, core revision 27 or newer (what Vivado 2026.1 generates);
     - the board's part and top module: `xc7a100tfgg484-1` and `pcileech_100t484_x1_top` on the 100T, `xc7a75tfgg484-2` and `pcileech_75t484_x1_top` on the 75T;
     - Gen1 x1, 64-bit interface, 62.5 MHz user clock, endpoint port type;
     - the SHA-256 of each pinned controller source file.
 
-  If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. Do not edit the board's requester or startup controller sources for a build that uses the guard.
+  If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. After 0.24.11, when the tool launches Vivado itself, it also checks the Vivado version before Vivado starts. An exported `run_vivado_on_host.sh` build checks it inside Vivado. An older core revision stops the build with `Unqualified requester IP version: pcie_7x core revision <n>, need 27 or newer`. See [Troubleshooting](troubleshooting.md#vivado) for both. Do not edit the board's requester or startup controller sources for a build that uses the guard.
 
   Two more checks compare the PCIe IP against the donor:
 
