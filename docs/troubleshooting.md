@@ -117,6 +117,9 @@ The container runs only Stage 2 (templating). Collection and Vivado always run o
 **Vivado will not start: "a valid license was not found" (`[Common 17-3969]`)**
 : Vivado 2026.1 and newer need a license file, even on the free BASIC tier. Generate one and save it in `~/.Xilinx/`. Releases before 0.23.2 run Vivado as root and look in `/root/.Xilinx` instead. See [Vivado setup](vivado-setup.md#edition-and-license).
 
+**`Unqualified requester Vivado version <version>`**
+: Your donor reports all four completion-timeout ranges, Completion Timeout Disable and no Extended Tag Field. On the CaptainDMA 75T and 100T, only a donor like that builds with the requester startup controller, which needs Vivado 2026.1 or newer, and the Vivado the build found is older. Install Vivado 2026.1 or newer and point the build at it with `--vivado-path` if it isn't found. From 2026.1 Vivado needs a license file even on the free tier, so also generate a free BASIC license (see [Vivado setup](vivado-setup.md#edition-and-license)). The same fix applies to `Unqualified requester IP version: pcie_7x core revision <n>, need 27 or newer`. Releases up to 0.24.11 accept 2026.1 only. If the message says `Build with Vivado 2026.1.` and your Vivado is newer, upgrade PCILeechFWGenerator.
+
 **License errors for the PCIe IP**
 : The free tier covers 7-series parts. UltraScale parts need a paid license. See [Vivado Setup](vivado-setup.md).
 
