@@ -51,7 +51,7 @@ The node-locked license is tied to the machine, not the user, so root can use th
 
 Stage 3 builds the project from the generated `build_all.tcl`, not from a board's own project scripts, so board flow strings do not matter. Use Vivado 2022.2 or newer. Older versions can fail to open the generated PCIe IP.
 
-The exception is the requester startup guard on the CaptainDMA 100T and 75T, which requires Vivado 2026.1 or newer, so it also needs a BASIC license.
+The exception is the requester startup guard on the CaptainDMA 100T and 75T, which requires Vivado 2026.1 or newer (exactly 2026.1 on releases up to 0.24.11), so it also needs a BASIC license.
 
 If you don't want to manage a license file, 2025.2 is the last release that runs without one. It can't build donors that need the requester startup guard (all four completion-timeout ranges, Completion Timeout Disable and no Extended Tag Field). Those need 2026.1 or newer. Otherwise, install 2026.1 or newer and generate a BASIC license. Either way, a 7-series-only install takes about 70 GB.
 

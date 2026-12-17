@@ -49,7 +49,7 @@ Posted writes, messages and the board's own completion responses pass through un
     - Gen1 x1, 64-bit interface, 62.5 MHz user clock, endpoint port type;
     - the SHA-256 of each pinned controller source file.
 
-  If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. After 0.24.11 the build also checks the Vivado version before Vivado starts. An older core revision stops the build with `Unqualified requester IP version: pcie_7x core revision <n>, need 27 or newer`. For both, build with Vivado 2026.1 or newer (see [Troubleshooting](troubleshooting.md#vivado)). Do not edit the board's requester or startup controller sources for a build that uses the guard.
+  If any check fails, Vivado stops with an `Unqualified requester ...` error. From 0.24.2 the version check names the Vivado version it found, for example `Unqualified requester Vivado version 2025.2`. After 0.24.11, when the tool launches Vivado itself, it also checks the Vivado version before Vivado starts. An exported `run_vivado_on_host.sh` build checks it inside Vivado. An older core revision stops the build with `Unqualified requester IP version: pcie_7x core revision <n>, need 27 or newer`. See [Troubleshooting](troubleshooting.md#vivado) for both. Do not edit the board's requester or startup controller sources for a build that uses the guard.
 
   Two more checks compare the PCIe IP against the donor:
 
